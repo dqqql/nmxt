@@ -1,0 +1,12 @@
+.sendToRoomDialog { width: min(440px, 100%); }
+.sendToRoomDialog form { display: grid; gap: 12px; padding: 22px; }
+.sendToRoomDialog p { margin: 0; line-height: 1.5; }
+.sendToRoomDialog label { font-weight: 700; }
+.sendToRoomDialog input { width: 100%; padding: 10px 12px; border: 1px solid #aaa19a; background: #fff; color: var(--ink); font: inherit; box-sizing: border-box; }
+.sendToRoomDialog input:focus-visible, .sendToRoomDialog button:focus-visible { outline: 2px solid #16864d; outline-offset: 2px; }
+.sendToRoomDialog .sendToRoomError { color: #a32929; font-weight: 700; }
+.sendToRoomActions { display: flex; justify-content: flex-end; gap: 10px; margin-top: 8px; }
+.sendToRoomActions button { padding: 9px 16px; border: 1px solid #68615c; background: #fff; color: var(--ink); cursor: pointer; font: inherit; }
+.sendToRoomActions button[type="submit"] { background: var(--dark); color: #fff; }
+.sendToRoomActions button:disabled { opacity: .6; cursor: wait; }
+@media print { .sendToRoomOverlay { display: none !important; } }
