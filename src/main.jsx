@@ -5537,6 +5537,28 @@ function App() {
     }
   };
 
+  const handleSendToRoom = async () => {
+    const code = window.prompt('输入 GM 房间邀请码');
+    if (code === null) return;
+    if (!code.trim()) { showNotice('请输入邀请码。', 2800); return; }
+    const base = import.meta.env.VITE_HZT_API_BASE;
+    if (!base) { showNotice('尚未配置壶中天房间服务地址。', 4000); return; }
+    showNotice('角色发送中…', 3000);
+    try {
+      const card = JSON.parse(createCardJson(createCardSnapshot()));
+      const response = await fetch(`${base.replace(/\/$/, '')}/api/deliver`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'Idempotency-Key': crypto.randomUUID() },
+        body: JSON.stringify({ code: code.trim(), card }),
+      });
+      if (response.status === 404) throw new Error('邀请码无效。');
+      if (!response.ok) throw new Error('房间服务未能接收角色，请稍后重试。');
+      showNotice('角色已发送，GM 收取后会更新房间。', 4500);
+    } catch (error) {
+      showNotice(error?.message || '网络错误，角色未发送。', 4500);
+    }
+  };
+
   const handleJsonImport = async (event) => {
     const file = event.target.files?.[0];
     event.target.value = '';
@@ -5652,6 +5674,7 @@ function App() {
           exportError={exportError}
           onPdfExport={handleExport}
           onJsonExport={handleJsonExport}
+          onSendToRoom={handleSendToRoom}
           onQuestionnaire={() => { window.location.href = '/wj'; }}
           onGuided={() => { window.location.href = '/guide'; }}
           onRandom={openRandomPreview}

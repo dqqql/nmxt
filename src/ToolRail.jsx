@@ -65,6 +65,7 @@ export default function ToolRail({
   exportError = '',
   onPdfExport,
   onJsonExport,
+  onSendToRoom,
   onQuestionnaire,
   onGuided,
   onRandom,
@@ -228,6 +229,10 @@ export default function ToolRail({
                 {exporting ? '准备中' : 'PDF'}
               </button>
             </div>
+            <button type="button" className="toolRailSettingsAction" onClick={() => runAndClose(onSendToRoom)}>
+              <Braces size={17} strokeWidth={2.2} aria-hidden="true" />
+              <span><b>发送到房间</b><small>输入邀请码，提交当前角色 JSON</small></span>
+            </button>
             {exportError ? (
               <p id={exportErrorId} className="toolRailError" role="alert">PDF 导出失败：{exportError}</p>
             ) : null}
