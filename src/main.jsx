@@ -5550,7 +5550,7 @@ function App() {
     });
     if (response.status === 404) throw new Error('邀请码无效。');
     if (!response.ok) throw new Error('房间服务未能接收角色，请稍后重试。');
-    showNotice('角色已发送，GM 收取后会更新房间。', 4500);
+    showNotice('角色已保存到房间，同名角色直接覆盖，无需 GM 在线或手动收取。', 4500);
   };
 
   const handleJsonImport = async (event) => {
