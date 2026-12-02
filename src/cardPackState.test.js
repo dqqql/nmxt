@@ -33,6 +33,128 @@ const validPack = {
 };
 
 describe('card pack state', () => {
+  it('imports a new source as a selectable option with its initial cards', () => {
+    const pack = parseCardPackJson(JSON.stringify({
+      schemaVersion: 1,
+      id: 'tests.wind-source',
+      name: '风道源',
+      version: '1.0.0',
+      sources: [{
+        name: '风道源',
+        desc: '风过留痕，轻灵飘逸。',
+        buff: '正常与险境血量格+1',
+        capacityBonuses: { normalHealth: 1, dangerHealth: 1 },
+        ability: '操控风元素气流。',
+        effect: '朔风返身：闪避具有优势。',
+        skills: [{ name: '疾风弹', text: '对目标造成伤害。' }],
+        arts: [{ name: '罡风破路', text: '对多个目标造成伤害。' }],
+      }],
+    }), { baseOptions });
+
+    const runtime = buildRuntimeOptions(baseOptions, [pack]);
+    const source = runtime.source.find((entry) => entry.name === '风道源');
+    expect(pack.sources).toHaveLength(1);
+    expect(source).toMatchObject({ _packId: 'tests.wind-source', capacityBonuses: { normalHealth: 1, dangerHealth: 1 } });
+    expect(source.initialSkillOptions[0]).toMatchObject({ name: '疾风弹', _packId: 'tests.wind-source' });
+    expect(source.initialArtOptions[0]).toMatchObject({ name: '罡风破路', _packId: 'tests.wind-source' });
+  });
+
+  it('imports new methods and daos with the same progression pools as built-in options', () => {
+    const pack = parseCardPackJson(JSON.stringify({
+      schemaVersion: 1,
+      id: 'tests.new-paths',
+      name: '新法门大道',
+      version: '1.0.0',
+      methods: [{
+        name: '风行法',
+        desc: '借风修行。',
+        attackBuffs: ['风刃增益', '风势增益'],
+        insights: [
+          { name: '练气·御风', text: '练气感悟。' },
+          { name: '筑基·驭空', text: '筑基感悟。' },
+        ],
+        originInsights: [{ name: '练气本源·听风', text: '本源感悟。' }],
+        techniques: { qi: { name: '轻身术', text: '练气技艺。' } },
+      }],
+      daos: [{
+        name: '长风之道',
+        desc: '随风而行。',
+        effectName: '长风不息',
+        effect: '大道效果。',
+        qiMethods: [{ name: '乘风诀', text: '练气功法。' }],
+        foundationMethods: [{ name: '御空诀', text: '筑基功法。' }],
+      }],
+      resources: [{
+        id: 'extra-insight',
+        parent: { kind: 'method', name: '风行法' },
+        type: 'insight',
+        realm: 'qi-late',
+        acquisition: 'realm-choice',
+        name: '练气·逐风',
+        text: '额外感悟。',
+      }],
+    }), { baseOptions });
+    const runtime = buildRuntimeOptions(baseOptions, [pack]);
+    const method = runtime.method.find((entry) => entry.name === '风行法');
+    const dao = runtime.dao.find((entry) => entry.name === '长风之道');
+
+    expect(pack.methods).toHaveLength(1);
+    expect(pack.daos).toHaveLength(1);
+    expect(method.initialAttackBuffOptions[0]).toMatchObject({ text: '风刃增益', _packId: pack.id });
+    expect(method.foundationAttackBuffOptions[0]).toMatchObject({ text: '风势增益', _packId: pack.id });
+    expect(method.initialTechniqueOptions[0]).toMatchObject({ name: '轻身术', _packId: pack.id });
+    expect(method.techniques.qi).toMatchObject({ name: '轻身术', _packId: pack.id });
+    expect(method.insights[0]).toMatchObject({ name: '练气·御风', _packId: pack.id });
+    expect(method.originInsights[0]).toMatchObject({ name: '练气本源·听风', _packId: pack.id });
+    expect(method.packQiInsights[0]).toMatchObject({ name: '练气·逐风', _packId: pack.id });
+    expect(dao.effectOptions[0]).toMatchObject({ name: '长风不息', _packId: pack.id });
+    expect(dao.qiMethods[0]).toMatchObject({ name: '乘风诀', _packId: pack.id });
+    expect(dao.foundationMethods[0]).toMatchObject({ name: '御空诀', _packId: pack.id });
+  });
+
+  it('rejects new method and dao names that conflict with built-in options', () => {
+    const method = { name: methodOptions[0].name, desc: '重名', attackBuffs: ['增益'], insights: [{ name: '练气·初悟', text: '内容' }] };
+    const dao = { name: daoOptions[0].name, desc: '重名', effect: '内容' };
+    expect(() => parseCardPackJson(JSON.stringify({ ...validPack, methods: [method], daos: [dao] }), { baseOptions })).toThrow(CardPackValidationError);
+  });
+
+  it('rejects duplicate new options from other installed packs but permits replacing the same pack', () => {
+    const definition = {
+      schemaVersion: 1,
+      id: 'tests.stable-options',
+      name: '自定义',
+      version: '1.0.0',
+      methods: [{ name: '风行法', desc: '说明', attackBuffs: ['增益'], insights: [{ name: '练气·初悟', text: '内容' }] }],
+      daos: [{ name: '长风之道', desc: '说明', effect: '效果' }],
+    };
+    const installed = parseCardPackJson(JSON.stringify(definition), { baseOptions });
+    expect(() => parseCardPackJson(JSON.stringify({ ...definition, id: 'tests.other-options' }), {
+      baseOptions,
+      installedPacks: [installed],
+    })).toThrow(CardPackValidationError);
+    expect(() => parseCardPackJson(JSON.stringify({ ...definition, version: '2.0.0' }), {
+      baseOptions,
+      installedPacks: [installed],
+      replacingId: definition.id,
+    })).not.toThrow();
+  });
+
+  it('reports invalid new method and dao fields without crashing', () => {
+    let error;
+    try {
+      parseCardPackJson(JSON.stringify({
+        ...validPack,
+        methods: [{ name: '坏法门', desc: '描述', attackBuffs: ['增益'], insights: [{ name: 7, text: '内容' }] }],
+        daos: [{ name: '坏大道', desc: '描述', effect: '效果', qiMethods: [{ name: '无内容' }] }],
+      }), { baseOptions });
+    } catch (caught) {
+      error = caught;
+    }
+    expect(error).toBeInstanceOf(CardPackValidationError);
+    expect(error.errors.map((entry) => entry.path)).toContain('methods[0].insights[0]');
+    expect(error.errors.map((entry) => entry.path)).toContain('daos[0].qiMethods[0]');
+  });
+
   it('parses and merges a valid pack into its parent candidate pool', () => {
     const pack = parseCardPackJson(JSON.stringify(validPack), { baseOptions });
     const runtime = buildRuntimeOptions(baseOptions, [pack]);

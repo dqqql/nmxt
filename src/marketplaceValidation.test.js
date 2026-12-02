@@ -2,6 +2,28 @@ import { describe, expect, it } from 'vitest';
 import { validateMarketplaceDraft } from './marketplaceValidation';
 
 describe('marketplace resource validation', () => {
+  it('counts newly selectable methods and daos in a card pack', () => {
+    expect(validateMarketplaceDraft({
+      source: 'third-party',
+      resourceType: 'card-pack',
+      version: '1.0.0',
+      author: '作者',
+      description: '新增选项',
+      payload: {
+        schemaVersion: 1,
+        id: 'tests.marketplace-options',
+        name: '新选项',
+        methods: [{
+          name: '示例法门',
+          desc: '说明',
+          attackBuffs: ['增益'],
+          insights: [{ name: '练气·初悟', text: '内容' }],
+        }],
+        daos: [{ name: '示例大道', desc: '说明', effect: '效果' }],
+      },
+    })).toMatchObject({ itemCount: 2 });
+  });
+
   it('derives community package metadata and item count from JSON', () => {
     expect(validateMarketplaceDraft({
       source: 'third-party',

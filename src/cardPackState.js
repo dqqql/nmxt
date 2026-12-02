@@ -41,6 +41,9 @@ const allowedPlacements = new Set([
 ]);
 
 export const RESOURCE_TYPE_LABELS = {
+  source: '道源',
+  method: '法门',
+  dao: '大道',
   'source-ability': '道源能力',
   'source-effect': '道源效果',
   skill: '神通',
@@ -220,6 +223,112 @@ function validateTreasureEntry(entry, index, errors) {
   }
 }
 
+function validatePackSource(source, index, errors) {
+  const base = `sources[${index}]`;
+  if (!source || typeof source !== 'object' || Array.isArray(source)) {
+    addError(errors, base, '道源必须是对象。', index);
+    return;
+  }
+  ['name', 'desc', 'buff', 'ability', 'effect'].forEach((field) => {
+    if (typeof source[field] !== 'string' || !source[field].trim()) {
+      addError(errors, `${base}.${field}`, '此字段为必填字符串。', index);
+    }
+  });
+  ['bodyThreshold', 'soulThreshold'].forEach((field) => {
+    if (source[field] != null && typeof source[field] !== 'string') {
+      addError(errors, `${base}.${field}`, '此字段必须是字符串。', index);
+    }
+  });
+  if (source.capacityBonuses != null && (
+    typeof source.capacityBonuses !== 'object'
+    || Array.isArray(source.capacityBonuses)
+    || Object.values(source.capacityBonuses).some((value) => !Number.isInteger(value))
+  )) {
+    addError(errors, `${base}.capacityBonuses`, 'capacityBonuses 必须是整数加成组成的对象。', index);
+  }
+  ['skills', 'arts'].forEach((field) => {
+    if (!Array.isArray(source[field]) || !source[field].length) {
+      addError(errors, `${base}.${field}`, '必须至少提供一张卡片。', index);
+      return;
+    }
+    source[field].forEach((card, cardIndex) => {
+      if (!card || typeof card !== 'object' || Array.isArray(card)
+        || typeof card.name !== 'string' || !card.name.trim()
+        || typeof card.text !== 'string' || !card.text.trim()) {
+        addError(errors, `${base}.${field}[${cardIndex}]`, '卡片必须包含名称和内容。', index);
+      }
+    });
+  });
+}
+
+function validateNamedCards(cards, path, errors, index) {
+  if (!Array.isArray(cards)) {
+    addError(errors, path, '必须是卡片数组。', index);
+    return;
+  }
+  cards.forEach((card, cardIndex) => {
+    if (!card || typeof card !== 'object' || Array.isArray(card)
+      || typeof card.name !== 'string' || !card.name.trim()
+      || typeof card.text !== 'string' || !card.text.trim()) {
+      addError(errors, `${path}[${cardIndex}]`, '卡片必须包含名称和内容。', index);
+    }
+  });
+}
+
+function validatePackMethod(method, index, errors) {
+  const base = `methods[${index}]`;
+  if (!method || typeof method !== 'object' || Array.isArray(method)) {
+    addError(errors, base, '法门必须是对象。', index);
+    return;
+  }
+  ['name', 'desc'].forEach((field) => {
+    if (typeof method[field] !== 'string' || !method[field].trim()) addError(errors, `${base}.${field}`, '此字段为必填字符串。', index);
+  });
+  if (!Array.isArray(method.attackBuffs) || method.attackBuffs.length === 0
+    || method.attackBuffs.some((buff) => typeof buff !== 'string' || !buff.trim())) {
+    addError(errors, `${base}.attackBuffs`, '至少需要一条攻击增益文字。', index);
+  }
+  validateNamedCards(method.insights, `${base}.insights`, errors, index);
+  if (Array.isArray(method.insights) && !method.insights.some((card) => typeof card?.name === 'string' && card.name.startsWith('练气·'))) {
+    addError(errors, `${base}.insights`, '至少需要一张名称以「练气·」开头的初始感悟。', index);
+  }
+  for (const field of ['originInsights', 'qiInitialInsights', 'qiUpgradeInsights', 'foundationInsights']) {
+    if (method[field] != null) validateNamedCards(method[field], `${base}.${field}`, errors, index);
+  }
+  if (method.techniques != null) {
+    if (!method.techniques || typeof method.techniques !== 'object' || Array.isArray(method.techniques)) {
+      addError(errors, `${base}.techniques`, '技艺必须是对象。', index);
+    } else {
+      for (const stage of ['qi', 'foundation']) {
+        if (method.techniques[stage] != null) validateNamedCards([method.techniques[stage]], `${base}.techniques.${stage}`, errors, index);
+      }
+    }
+  }
+  if (method.questions != null && (!Array.isArray(method.questions) || method.questions.some((question) => typeof question !== 'string'))) {
+    addError(errors, `${base}.questions`, '问题必须是字符串数组。', index);
+  }
+}
+
+function validatePackDao(dao, index, errors) {
+  const base = `daos[${index}]`;
+  if (!dao || typeof dao !== 'object' || Array.isArray(dao)) {
+    addError(errors, base, '大道必须是对象。', index);
+    return;
+  }
+  ['name', 'desc', 'effect'].forEach((field) => {
+    if (typeof dao[field] !== 'string' || !dao[field].trim()) addError(errors, `${base}.${field}`, '此字段为必填字符串。', index);
+  });
+  for (const field of ['keywords', 'resourceTendency', 'effectName']) {
+    if (dao[field] != null && typeof dao[field] !== 'string') addError(errors, `${base}.${field}`, '此字段必须是字符串。', index);
+  }
+  for (const field of ['qiMethods', 'foundationMethods']) {
+    if (dao[field] != null) validateNamedCards(dao[field], `${base}.${field}`, errors, index);
+  }
+  if (dao.questions != null && (!Array.isArray(dao.questions) || dao.questions.some((question) => typeof question !== 'string'))) {
+    addError(errors, `${base}.questions`, '问题必须是字符串数组。', index);
+  }
+}
+
 function slotKey(resource) {
   return [
     resource.parent?.kind,
@@ -297,22 +406,62 @@ export function validateCardPack(pack, {
   if (pack.author != null && typeof pack.author !== 'string') addError(errors, 'author', '作者必须是字符串。');
   if (pack.description != null && typeof pack.description !== 'string') addError(errors, 'description', '说明必须是字符串。');
   if (pack.resources != null && !Array.isArray(pack.resources)) addError(errors, 'resources', 'resources 必须是数组。');
+  if (pack.sources != null && !Array.isArray(pack.sources)) addError(errors, 'sources', 'sources 必须是数组。');
+  if (pack.methods != null && !Array.isArray(pack.methods)) addError(errors, 'methods', 'methods 必须是数组。');
+  if (pack.daos != null && !Array.isArray(pack.daos)) addError(errors, 'daos', 'daos 必须是数组。');
   if (pack.talents != null && !Array.isArray(pack.talents)) addError(errors, 'talents', 'talents 必须是数组。');
   if (pack.treasures != null && !Array.isArray(pack.treasures)) addError(errors, 'treasures', 'treasures 必须是数组。');
-  if (!Array.isArray(pack.resources) && !Array.isArray(pack.talents) && !Array.isArray(pack.treasures)) {
-    addError(errors, '$', '卡包至少需要 resources、talents 或 treasures 数组。');
+  if (!Array.isArray(pack.resources) && !Array.isArray(pack.sources) && !Array.isArray(pack.methods) && !Array.isArray(pack.daos) && !Array.isArray(pack.talents) && !Array.isArray(pack.treasures)) {
+    addError(errors, '$', '卡包至少需要 sources、methods、daos、resources、talents 或 treasures 数组。');
   }
+  if (pack.sources?.length > CARD_PACK_MAX_RESOURCES) addError(errors, 'sources', `单个卡包最多包含 ${CARD_PACK_MAX_RESOURCES} 个道源。`);
+  if (pack.methods?.length > CARD_PACK_MAX_RESOURCES) addError(errors, 'methods', `单个卡包最多包含 ${CARD_PACK_MAX_RESOURCES} 个法门。`);
+  if (pack.daos?.length > CARD_PACK_MAX_RESOURCES) addError(errors, 'daos', `单个卡包最多包含 ${CARD_PACK_MAX_RESOURCES} 个大道。`);
   if (pack.resources?.length > CARD_PACK_MAX_RESOURCES) addError(errors, 'resources', `单个卡包最多包含 ${CARD_PACK_MAX_RESOURCES} 个资源。`);
-  if (((pack.resources?.length || 0) + (pack.talents?.length || 0) + (pack.treasures?.length || 0)) > CARD_PACK_MAX_RESOURCES) {
+  if (((pack.sources?.length || 0) + (pack.methods?.length || 0) + (pack.daos?.length || 0) + (pack.resources?.length || 0) + (pack.talents?.length || 0) + (pack.treasures?.length || 0)) > CARD_PACK_MAX_RESOURCES) {
     addError(errors, '$', `单个卡包最多包含 ${CARD_PACK_MAX_RESOURCES} 项内容。`);
   }
 
   const parentLibraries = {
-    source: new Set((baseOptions?.source || []).map((entry) => entry.name)),
-    method: new Set((baseOptions?.method || []).map((entry) => entry.name)),
-    dao: new Set((baseOptions?.dao || []).map((entry) => entry.name)),
+    source: new Set([
+      ...(baseOptions?.source || []).map((entry) => entry.name),
+      ...(Array.isArray(pack.sources) ? pack.sources : []).map((entry) => entry?.name),
+    ]),
+    method: new Set([...(baseOptions?.method || []).map((entry) => entry.name), ...(Array.isArray(pack.methods) ? pack.methods : []).map((entry) => entry?.name)]),
+    dao: new Set([...(baseOptions?.dao || []).map((entry) => entry.name), ...(Array.isArray(pack.daos) ? pack.daos : []).map((entry) => entry?.name)]),
   };
   const ids = new Set();
+  const sourceNames = new Set();
+  const installedSourceNames = new Set(
+    (installedPacks || []).filter((entry) => entry.id !== replacingId).flatMap((entry) => (entry.sources || []).map((source) => source.name)),
+  );
+  (Array.isArray(pack.sources) ? pack.sources : []).forEach((source, index) => {
+    validatePackSource(source, index, errors);
+    if (!source?.name) return;
+    if (sourceNames.has(source.name)) addError(errors, `sources[${index}].name`, `卡包内道源「${source.name}」重复。`, index);
+    if ((baseOptions?.source || []).some((entry) => entry.name === source.name)) {
+      addError(errors, `sources[${index}].name`, `与核心规则中的道源「${source.name}」重名。`, index);
+    }
+    if (installedSourceNames.has(source.name)) {
+      addError(errors, `sources[${index}].name`, `与已安装卡包中的道源「${source.name}」重名。`, index);
+    }
+    sourceNames.add(source.name);
+  });
+  for (const [field, kind, validate] of [
+    ['methods', 'method', validatePackMethod],
+    ['daos', 'dao', validatePackDao],
+  ]) {
+    const names = new Set();
+    const installedNames = new Set((installedPacks || []).filter((entry) => entry.id !== replacingId).flatMap((entry) => (entry[field] || []).map((item) => item.name)));
+    (Array.isArray(pack[field]) ? pack[field] : []).forEach((entry, index) => {
+      validate(entry, index, errors);
+      if (!entry?.name) return;
+      if (names.has(entry.name)) addError(errors, `${field}[${index}].name`, `卡包内${kind === 'method' ? '法门' : '大道'}「${entry.name}」重复。`, index);
+      if ((baseOptions?.[kind] || []).some((item) => item.name === entry.name)) addError(errors, `${field}[${index}].name`, `与核心规则中的${kind === 'method' ? '法门' : '大道'}「${entry.name}」重名。`, index);
+      if (installedNames.has(entry.name)) addError(errors, `${field}[${index}].name`, `与已安装卡包中的${kind === 'method' ? '法门' : '大道'}「${entry.name}」重名。`, index);
+      names.add(entry.name);
+    });
+  }
   const namesBySlot = new Map();
   (pack.resources || []).forEach((resource, index) => {
     validateResource(resource, index, parentLibraries, errors);
@@ -412,6 +561,9 @@ export function validateCardPack(pack, {
   if (errors.length) throw new CardPackValidationError(errors);
   return {
     ...safeClone(pack),
+    sources: safeClone(pack.sources || []),
+    methods: safeClone(pack.methods || []),
+    daos: safeClone(pack.daos || []),
     resources: safeClone(pack.resources || []),
     talents: safeClone(pack.talents || []),
     treasures: safeClone(pack.treasures || []),
@@ -441,51 +593,91 @@ export function removeCardPack(packs, packId) {
   return (packs || []).filter((entry) => entry.id !== packId);
 }
 
-function prepareSources(sources) {
+function prepareSources(sources, pack = null) {
+  const card = (source, value, kind, realm) => {
+    if (!value) return null;
+    if (pack) {
+      return {
+        ...safeClone(value),
+        _resourceId: `${pack.id}:source:${encodeURIComponent(source.name)}:${kind}:${encodeURIComponent(value.name || 'card')}`,
+        _packId: pack.id,
+        _packName: pack.name,
+      };
+    }
+    return asCoreCard(value, 'source', source.name, kind, realm);
+  };
   return sources.map((source) => ({
     ...safeClone(source),
-    initialSkillOptions: [asCoreCard(source.initialSkill || source.skills?.[0], 'source', source.name, 'skill', 'qi-early')].filter(Boolean),
-    initialArtOptions: [asCoreCard(source.initialArt || source.arts?.[0], 'source', source.name, 'art', 'qi-early')].filter(Boolean),
+    ...(pack ? { _packId: pack.id, _packName: pack.name } : {}),
+    initialSkillOptions: [card(source, source.initialSkill || source.skills?.[0], 'skill', 'qi-early')].filter(Boolean),
+    initialArtOptions: [card(source, source.initialArt || source.arts?.[0], 'art', 'qi-early')].filter(Boolean),
     abilityOptions: [{
       name: `${source.name}能力`,
       text: source.ability || '',
       buff: source.buff || '',
-      _resourceId: coreId('source', source.name, 'source-ability'),
-      _packId: null,
-      _packName: '核心规则',
+      ...(pack ? {
+        _resourceId: `${pack.id}:source:${encodeURIComponent(source.name)}:source-ability`,
+        _packId: pack.id,
+        _packName: pack.name,
+      } : {
+        _resourceId: coreId('source', source.name, 'source-ability'),
+        _packId: null,
+        _packName: '核心规则',
+      }),
     }],
     effectOptions: [{
       name: `${source.name}效果`,
       text: source.effect || '',
-      _resourceId: coreId('source', source.name, 'source-effect'),
-      _packId: null,
-      _packName: '核心规则',
+      ...(pack ? {
+        _resourceId: `${pack.id}:source:${encodeURIComponent(source.name)}:source-effect`,
+        _packId: pack.id,
+        _packName: pack.name,
+      } : {
+        _resourceId: coreId('source', source.name, 'source-effect'),
+        _packId: null,
+        _packName: '核心规则',
+      }),
     }],
-    qiUpgradeSkills: (source.qiUpgradeSkills || source.skills?.slice(1, 3) || []).map((card) => asCoreCard(card, 'source', source.name, 'skill', 'qi-middle')),
-    foundationUpgradeSkills: (source.foundationUpgradeSkills || source.skills?.slice(3) || []).map((card) => asCoreCard(card, 'source', source.name, 'skill', 'foundation-middle')),
-    foundationUpgradeArts: (source.foundationUpgradeArts || source.arts?.slice(1) || []).map((card) => asCoreCard(card, 'source', source.name, 'art', 'foundation-middle')),
+    qiUpgradeSkills: (source.qiUpgradeSkills || source.skills?.slice(1, 3) || []).map((entry) => card(source, entry, 'skill', 'qi-middle')),
+    foundationUpgradeSkills: (source.foundationUpgradeSkills || source.skills?.slice(3) || []).map((entry) => card(source, entry, 'skill', 'foundation-middle')),
+    foundationUpgradeArts: (source.foundationUpgradeArts || source.arts?.slice(1) || []).map((entry) => card(source, entry, 'art', 'foundation-middle')),
   }));
 }
 
-function prepareMethods(methods) {
+function asDefinitionCard(pack, card, kind, parentName, slot, stage) {
+  if (!card) return null;
+  if (!pack) return asCoreCard(card, kind, parentName, slot, stage);
+  return {
+    ...safeClone(card),
+    _resourceId: `${pack.id}:${kind}:${encodeURIComponent(parentName)}:${slot}:${stage}:${encodeURIComponent(card.name || 'card')}`,
+    _packId: pack.id,
+    _packName: pack.name,
+  };
+}
+
+function prepareMethods(methods, pack = null) {
   return methods.map((method) => ({
     ...safeClone(method),
+    ...(pack ? { _packId: pack.id, _packName: pack.name } : {}),
+    insights: pack ? (method.insights || []).map((card) => asDefinitionCard(pack, card, 'method', method.name, 'insight', card.name?.startsWith('筑基·') ? 'foundation' : 'qi')) : safeClone(method.insights || []),
+    originInsights: pack ? (method.originInsights || []).map((card) => asDefinitionCard(pack, card, 'method', method.name, 'origin-insight', card.name?.startsWith('筑基') ? 'foundation' : 'qi')) : safeClone(method.originInsights || []),
+    ...(pack && method.techniques ? { techniques: Object.fromEntries(Object.entries(method.techniques).map(([stage, card]) => [stage, asDefinitionCard(pack, card, 'method', method.name, 'technique', stage)])) } : {}),
     initialAttackBuffOptions: method.attackBuffs?.[0] ? [{
       name: '入门攻击增益',
       text: method.attackBuffs[0],
-      _resourceId: coreId('method', method.name, 'attack-buff', 'qi-early'),
-      _packId: null,
-      _packName: '核心规则',
+      _resourceId: pack ? `${pack.id}:method:${encodeURIComponent(method.name)}:attack-buff:qi-early` : coreId('method', method.name, 'attack-buff', 'qi-early'),
+      _packId: pack?.id || null,
+      _packName: pack?.name || '核心规则',
     }] : [],
     foundationAttackBuffOptions: method.attackBuffs?.[1] ? [{
       name: '进阶攻击增益',
       text: method.attackBuffs[1],
-      _resourceId: coreId('method', method.name, 'attack-buff', 'foundation-early'),
-      _packId: null,
-      _packName: '核心规则',
+      _resourceId: pack ? `${pack.id}:method:${encodeURIComponent(method.name)}:attack-buff:foundation-early` : coreId('method', method.name, 'attack-buff', 'foundation-early'),
+      _packId: pack?.id || null,
+      _packName: pack?.name || '核心规则',
     }] : [],
-    initialTechniqueOptions: method.techniques?.qi ? [asCoreCard(method.techniques.qi, 'method', method.name, 'technique', 'qi-early')] : [],
-    foundationTechniqueOptions: method.techniques?.foundation ? [asCoreCard(method.techniques.foundation, 'method', method.name, 'technique', 'foundation-early')] : [],
+    initialTechniqueOptions: method.techniques?.qi ? [asDefinitionCard(pack, method.techniques.qi, 'method', method.name, 'technique', 'qi-early')] : [],
+    foundationTechniqueOptions: method.techniques?.foundation ? [asDefinitionCard(pack, method.techniques.foundation, 'method', method.name, 'technique', 'foundation-early')] : [],
     packInitialInsights: [],
     packQiInsights: [],
     packFoundationEarlyInsights: [],
@@ -495,18 +687,19 @@ function prepareMethods(methods) {
   }));
 }
 
-function prepareDaos(daos) {
+function prepareDaos(daos, pack = null) {
   return daos.map((dao) => ({
     ...safeClone(dao),
+    ...(pack ? { _packId: pack.id, _packName: pack.name } : {}),
     effectOptions: [{
       name: dao.effectName || `${dao.name}效果`,
       text: dao.effect || '',
-      _resourceId: coreId('dao', dao.name, 'dao-effect'),
-      _packId: null,
-      _packName: '核心规则',
+      _resourceId: pack ? `${pack.id}:dao:${encodeURIComponent(dao.name)}:dao-effect` : coreId('dao', dao.name, 'dao-effect'),
+      _packId: pack?.id || null,
+      _packName: pack?.name || '核心规则',
     }],
-    qiMethods: (dao.qiMethods || []).map((card) => asCoreCard(card, 'dao', dao.name, 'dao-method', 'qi-late')),
-    foundationMethods: (dao.foundationMethods || []).map((card) => asCoreCard(card, 'dao', dao.name, 'dao-method', 'foundation-late')),
+    qiMethods: (dao.qiMethods || []).map((card) => asDefinitionCard(pack, card, 'dao', dao.name, 'dao-method', 'qi-late')),
+    foundationMethods: (dao.foundationMethods || []).map((card) => asDefinitionCard(pack, card, 'dao', dao.name, 'dao-method', 'foundation-late')),
   }));
 }
 
@@ -540,6 +733,24 @@ export function buildRuntimeOptions(baseOptions, packs = []) {
   };
 
   (packs || []).forEach((pack) => {
+    (pack.sources || []).forEach((entry) => {
+      if (maps.source.has(entry.name)) return;
+      const prepared = prepareSources([entry], pack)[0];
+      source.push(prepared);
+      maps.source.set(entry.name, prepared);
+    });
+    (pack.methods || []).forEach((entry) => {
+      if (maps.method.has(entry.name)) return;
+      const prepared = prepareMethods([entry], pack)[0];
+      method.push(prepared);
+      maps.method.set(entry.name, prepared);
+    });
+    (pack.daos || []).forEach((entry) => {
+      if (maps.dao.has(entry.name)) return;
+      const prepared = prepareDaos([entry], pack)[0];
+      dao.push(prepared);
+      maps.dao.set(entry.name, prepared);
+    });
     (pack.resources || []).forEach((resource) => {
       const parent = maps[resource.parent.kind]?.get(resource.parent.name);
       if (!parent) return;

@@ -70,7 +70,7 @@ export function validateMarketplaceDraft(input) {
         author: input.author.trim(),
         packageKey: payload.id,
         description: input.description.trim(),
-        itemCount: (payload.resources?.length || 0) + (payload.talents?.length || 0) + (payload.treasures?.length || 0),
+        itemCount: (payload.sources?.length || 0) + (payload.methods?.length || 0) + (payload.daos?.length || 0) + (payload.resources?.length || 0) + (payload.talents?.length || 0) + (payload.treasures?.length || 0),
         payload,
       };
     }

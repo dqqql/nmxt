@@ -23,11 +23,39 @@ import './cardPackManager.css';
 const fateKindLabels = { talent: '天赋', punishment: '天谴' };
 
 function getPackItemCount(pack) {
-  return (pack?.resources?.length || 0) + (pack?.talents?.length || 0) + (pack?.treasures?.length || 0);
+  return (pack?.sources?.length || 0) + (pack?.methods?.length || 0) + (pack?.daos?.length || 0) + (pack?.resources?.length || 0) + (pack?.talents?.length || 0) + (pack?.treasures?.length || 0);
 }
 
 function getPackEntries(pack) {
   return [
+    ...(pack?.sources || []).map((source, index) => ({
+      id: `source:${source.name}:${index}`,
+      name: source.name,
+      type: 'source',
+      text: `${source.desc}\n\n道源能力：${source.ability}\n\n道源效果：${source.effect}`,
+      buff: source.buff,
+      parent: { name: '第一页·道源' },
+      realm: 'qi-early',
+      entryKind: 'source',
+    })),
+    ...(pack?.methods || []).map((method, index) => ({
+      id: `method:${method.name}:${index}`,
+      name: method.name,
+      type: 'method',
+      text: [method.desc, ...(method.attackBuffs || []), ...(method.insights || []).map((card) => `${card.name}：${card.text}`), ...(method.originInsights || []).map((card) => `${card.name}：${card.text}`)].join('\n\n'),
+      parent: { name: '第一页·法门' },
+      realm: 'qi-early',
+      entryKind: 'method',
+    })),
+    ...(pack?.daos || []).map((dao, index) => ({
+      id: `dao:${dao.name}:${index}`,
+      name: dao.name,
+      type: 'dao',
+      text: [dao.desc, dao.effect, ...(dao.qiMethods || []).map((card) => `${card.name}：${card.text}`), ...(dao.foundationMethods || []).map((card) => `${card.name}：${card.text}`)].join('\n\n'),
+      parent: { name: '第一页·大道' },
+      realm: 'qi-early',
+      entryKind: 'dao',
+    })),
     ...(pack?.resources || []).map((resource) => ({ ...resource, entryKind: 'resource' })),
     ...(pack?.talents || []).map((entry) => ({
       ...entry,
@@ -48,6 +76,7 @@ function getPackEntries(pack) {
 }
 
 function getEntryTypeLabel(entry) {
+  if (['source', 'method', 'dao'].includes(entry.entryKind)) return RESOURCE_TYPE_LABELS[entry.entryKind];
   if (entry.entryKind === 'treasure') return '灵宝';
   return entry.entryKind === 'fate'
     ? fateKindLabels[entry.kind] || '天赋 / 天谴'
@@ -305,6 +334,7 @@ export default function CardPackManager({
                         {resource.entryKind === 'resource' ? (
                           <small>{resource.parent.name} · {REALM_LABELS[resource.realm] || resource.realm}</small>
                         ) : null}
+                        {['source', 'method', 'dao'].includes(resource.entryKind) ? <small>导入后可在第一页选择</small> : null}
                       </button>
                     ))}
                     {!filteredResources.length ? <div className="cardPackNoResults">没有符合筛选条件的资源。</div> : null}
@@ -346,7 +376,7 @@ export default function CardPackManager({
                     <Database size={25} aria-hidden="true" />
                     <div>
                       <h4>支持的内容</h4>
-                      <p>可扩展已有道源、法门、大道的子资源，以及天赋 / 天谴卡池。</p>
+                      <p>可导入新的道源、法门和大道并在第一页选择，也可扩展已有资源及天赋 / 天谴卡池。</p>
                     </div>
                   </article>
                   <article>
