@@ -156,6 +156,7 @@ import {
   updateSaveSlotSnapshot,
 } from './saveArchive';
 import { createCardJson, getCardJsonFileName, parseCardJson } from './cardJsonTransfer';
+import { createRoomDeliveryCard } from './roomDelivery';
 import './style.css';
 
 const BASE_RESOURCE_OPTIONS = {
@@ -5542,7 +5543,12 @@ function App() {
   const handleSendToRoom = async (code) => {
     const base = import.meta.env.VITE_HZT_API_BASE;
     if (!base) throw new Error('尚未配置壶中天房间服务地址。');
-    const card = JSON.parse(createCardJson(createCardSnapshot()));
+    const card = createRoomDeliveryCard(createCardSnapshot(), {
+      current,
+      libraryViews,
+      daoMethods: uniqueCards(upgradeCards.daoMethods).slice(0, pdfSpellGroups.find(({ title }) => title === '功法').rows),
+      attackBuffs: getUnlockedMethodAttackBuffs(current.method, current.realm, upgradeCards),
+    });
     const response = await fetch(`${base.replace(/\/$/, '')}/api/deliver`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json', 'Idempotency-Key': crypto.randomUUID() },
