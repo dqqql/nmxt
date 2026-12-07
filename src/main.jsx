@@ -252,6 +252,10 @@ const CARD_AUTOSAVE_KEY = 'nmxt.card.autosave.v1';
 const CARD_SAVE_SLOTS_KEY = 'nmxt.card.saveSlots.v1';
 const CARD_ACTIVE_SAVE_SLOT_KEY = 'nmxt.card.activeSaveSlot.v1';
 const EXTRA_PAGES_ENABLED_KEY = 'nmxt.ui.extraPagesEnabled.v1';
+const MAX_TALENT_SLOTS = 2;
+const NORMAL_HEALTH_GHOST_COUNT = 6;
+const DANGER_HEALTH_GHOST_COUNT = 6;
+const STORAGE_GHOST_COUNT = 6;
 
 const defaultTexts = {
   name: '',
@@ -259,6 +263,12 @@ const defaultTexts = {
   belong: '',
   daoHeart: '',
   identity: '',
+  spiritStoneLowPiece: '0',
+  spiritStoneLowBag: '0',
+  spiritStoneMidPiece: '0',
+  spiritStoneHighPiece: '0',
+  spiritStoneSupremePiece: '0',
+  spiritStoneImmortalPiece: '0',
   formationName: '',
   formationBonus: '',
   formationGuardDifficulty: '',
@@ -337,7 +347,7 @@ function createEmptyCardSnapshot(defaultRealmIndex) {
 function normalizeDrawnTalents(entries) {
   if (!Array.isArray(entries)) return [];
 
-  return entries.slice(0, 4).flatMap((entry) => {
+  return entries.slice(0, MAX_TALENT_SLOTS).flatMap((entry) => {
     if (!entry || typeof entry !== 'object') return [];
     const name = typeof entry.name === 'string' ? entry.name.trim() : '';
     const effect = typeof entry.effect === 'string' ? entry.effect.trim() : '';
@@ -1096,7 +1106,7 @@ function TalentBoard() {
   return (
     <section className="panel talentBoard">
       <div className="panelTitle panelTitleCentered">天赋 / 天谴</div>
-      {[0, 1, 2, 3].map((index) => {
+      {Array.from({ length: MAX_TALENT_SLOTS }, (_, index) => index).map((index) => {
         const entry = drawnTalents[index];
         if (!entry) {
           return (
@@ -1323,17 +1333,86 @@ function DamageThreshold({ title, value, allBonus = 0, mediumBonus = 0, heavyBon
 }
 
 function ResourceStrip() {
+  const { texts, setText } = useSheet();
+
+  const parseCount = (raw, maxCount) => {
+    const digits = String(raw ?? '').replace(/[^\d]/g, '');
+    if (!digits) return 0;
+    return Math.min(maxCount, Math.max(0, Number(digits)));
+  };
+
+  const stepCount = (field, maxCount, delta) => {
+    const currentValue = parseCount(texts[field], maxCount);
+    const nextValue = Math.min(maxCount, Math.max(0, currentValue + delta));
+    setText(field, String(nextValue));
+  };
+
+  const handleCountChange = (field, maxCount, rawValue) => {
+    const trimmed = rawValue.trim();
+    if (trimmed === '') {
+      setText(field, '');
+      return;
+    }
+    const digits = trimmed.replace(/[^\d]/g, '');
+    if (!digits) return;
+    setText(field, String(Math.min(maxCount, Number(digits))));
+  };
+
+  const handleCountBlur = (field, maxCount) => {
+    setText(field, String(parseCount(texts[field], maxCount)));
+  };
+
   return (
-    <section className="panel resourceStrip">
-      <div className="resourceRail">灵石</div>
-      {resourceGroups.map(({ label, count, shape, columns }) => (
-        <div key={label} className="resourceGroup">
-          <strong>{label}</strong>
-          <div className="resourceMarks" style={{ '--resource-columns': columns }}>
-            {resourceMarks(count, shape, `p1-resource-${label}`)}
-          </div>
-        </div>
-      ))}
+    <section className="panel resourceStrip" aria-label="灵石">
+      <div className="panelTitle panelTitleCentered resourceHeader">灵石</div>
+      <div className="resourceGrid">
+        {resourceGroups.map(({ id, label, unit, countField, maxCount, tokenCount, tokenStep, shape }) => {
+          const rawValue = texts[countField] ?? '0';
+          const displayValue = String(parseCount(rawValue, maxCount));
+          return (
+            <div key={id} className="resourceGroup">
+              <strong className="resourceGroupTitle">{label}</strong>
+              <div className="resourceCountRow">
+                <div className="resourceCountControl printControl">
+                  <button
+                    type="button"
+                    className="resourceCountBtn"
+                    onClick={() => stepCount(countField, maxCount, -1)}
+                    aria-label={`${label}减少`}
+                  >
+                    <Minus size={11} strokeWidth={2.6} aria-hidden="true" />
+                  </button>
+                  <input
+                    type="text"
+                    inputMode="numeric"
+                    className="resourceCountInput"
+                    value={rawValue}
+                    onChange={(event) => handleCountChange(countField, maxCount, event.target.value)}
+                    onBlur={() => handleCountBlur(countField, maxCount)}
+                    aria-label={`${label}数量`}
+                  />
+                  <button
+                    type="button"
+                    className="resourceCountBtn"
+                    onClick={() => stepCount(countField, maxCount, 1)}
+                    aria-label={`${label}增加`}
+                  >
+                    <Plus size={11} strokeWidth={2.6} aria-hidden="true" />
+                  </button>
+                  <span className="resourceCountSuffix">/ {maxCount}{unit}</span>
+                </div>
+                <span className="printOnly resourceCountPrint">{displayValue}/{maxCount}{unit}</span>
+              </div>
+              <div className="resourceTokenRow">
+                <span className="resourceTokenLabel">{tokenStep}{unit}：</span>
+                <div className="resourceMarks" style={{ '--resource-columns': tokenCount }}>
+                  {resourceMarks(tokenCount, shape || 'circle', `p1-resource-${id}`)}
+                </div>
+              </div>
+            </div>
+          );
+        })}
+      </div>
     </section>
   );
 }
@@ -1478,14 +1557,6 @@ function PageOne() {
   const origin = current.origin;
   const sourceCapacityBonus = (label) => getSourceCapacityBonusForLabel(source, label);
 
-  // 道源能力面板顶部用一行小标签显示增益，把主要空间留给能力正文。
-  const sourceAbilityContent = source ? (
-    <div className="sourceAbilityStack">
-      <div className="sourceBuffLine"><b>增益</b><AutoFitText as="span">{source.buff}</AutoFitText></div>
-      <AutoFitText className="sourceAbilityText">{source.ability}</AutoFitText>
-    </div>
-  ) : null;
-
   return (
     <div className="sheet sheetPageOne">
       <SheetHeader title="角色卡 - 基础信息" />
@@ -1503,6 +1574,12 @@ function PageOne() {
                   <AttributePanel key={title} title={title} hint={hint} />
                 ))}
               </section>
+
+              <TextPanel
+                title="出身效果"
+                className="originEffectPanel"
+                content={<FilledText value={origin ? origin.effect : ''} placeholder="选择出身后自动填充" />}
+              />
             </section>
 
             <section className="middlePane">
@@ -1537,70 +1614,63 @@ function PageOne() {
             <SelectorPanel title="大道" category="dao" vertical />
           </section>
 
-          <section className="doublePanels">
-            <TextPanel title="道源能力" content={sourceAbilityContent} />
-            <TextPanel
-              title="出身效果"
-              className="originEffectPanel"
-              content={<FilledText value={origin ? origin.effect : ''} placeholder="选择出身后自动填充" />}
-            />
-          </section>
-
           <ResourceStrip />
         </section>
 
         <section className="rightPane">
           <FateRibbon />
           <section className="pageOneStatusRow">
-            <section className="panel statsPanel">
-              <StatRow
-                label="正常血量"
-                filled={6}
-                ghost={4}
-                capacityBonus={sourceCapacityBonus('正常血量')}
-                capacityHint="可右键切换虚实格以调整上限"
-              />
-              <StatRow label="险境血量" filled={6} ghost={4} capacityBonus={sourceCapacityBonus('险境血量')} />
-              <StatRow label="灵气" filled={8} ghost={7} capacityBonus={sourceCapacityBonus('灵气')} />
-              <StatRow label="储物格" filled={6} ghost={5} capacityBonus={sourceCapacityBonus('储物格')} />
-              <StatRow
-                label="损伤"
-                filled={3}
-                ghost={0}
-                note={'受到1次重伤\n或每次进入险境血量时扣除1格'}
-                noteLineBreak
-                noteClassName="damageNote"
-              />
-              <StatRow
-                label="调息"
-                filled={1}
-                ghost={0}
-                note={'【全力动作】恢复一半的灵气格（向下取整）\n并【回气】所有资源'}
-              />
-            </section>
+            <div className="pageOneStatusColumn">
+              <section className="panel statsPanel">
+                <StatRow
+                  label="正常血量"
+                  filled={6}
+                  ghost={NORMAL_HEALTH_GHOST_COUNT}
+                  capacityBonus={sourceCapacityBonus('正常血量')}
+                  capacityHint="可右键切换虚实格以调整上限"
+                />
+                <StatRow label="险境血量" filled={6} ghost={DANGER_HEALTH_GHOST_COUNT} capacityBonus={sourceCapacityBonus('险境血量')} />
+                <StatRow label="灵气" filled={8} ghost={7} capacityBonus={sourceCapacityBonus('灵气')} />
+                <StatRow label="储物格" filled={6} ghost={STORAGE_GHOST_COUNT} capacityBonus={sourceCapacityBonus('储物格')} />
+                <StatRow
+                  label="损伤"
+                  filled={3}
+                  ghost={0}
+                  note={'受到1次重伤\n或每次进入险境血量时扣除1格'}
+                  noteLineBreak
+                  noteClassName="damageNote"
+                />
+                <StatRow
+                  label="调息"
+                  filled={1}
+                  ghost={0}
+                  note={'【全力动作】恢复一半的灵气格（向下取整）\n并【回气】所有资源'}
+                />
+              </section>
+              <section className="panel thresholdPanel" aria-label="伤害阈值">
+                <div className="panelTitle panelTitleCentered">伤害阈值</div>
+                <div className="thresholdPanelBody">
+                  <DamageThreshold
+                    title="肉体伤害阈值"
+                    value={source ? source.bodyThreshold : null}
+                    allBonus={thresholdBonuses.all}
+                    mediumBonus={thresholdBonuses.bodyMedium}
+                    heavyBonus={thresholdBonuses.bodyHeavy}
+                  />
+                  <DamageThreshold
+                    title="神魂伤害阈值"
+                    value={source ? source.soulThreshold : null}
+                    allBonus={thresholdBonuses.all}
+                    mediumBonus={thresholdBonuses.soulMedium}
+                    heavyBonus={thresholdBonuses.soulHeavy}
+                  />
+                </div>
+              </section>
+            </div>
             <section className="panel quickReferencePanel" aria-label="动作与拆招速查">
               <div className="panelTitle panelTitleCentered">动作 / 拆招速查</div>
               <ConflictContent />
             </section>
-          </section>
-          <section className="panel thresholdPanel" aria-label="伤害阈值">
-            <div className="panelTitle panelTitleCentered">伤害阈值</div>
-            <div className="thresholdPanelBody">
-              <DamageThreshold
-                title="肉体伤害阈值"
-                value={source ? source.bodyThreshold : null}
-                allBonus={thresholdBonuses.all}
-                mediumBonus={thresholdBonuses.bodyMedium}
-                heavyBonus={thresholdBonuses.bodyHeavy}
-              />
-              <DamageThreshold
-                title="神魂伤害阈值"
-                value={source ? source.soulThreshold : null}
-                allBonus={thresholdBonuses.all}
-                mediumBonus={thresholdBonuses.soulMedium}
-                heavyBonus={thresholdBonuses.soulHeavy}
-              />
-            </div>
           </section>
           <TalentBoard />
         </section>
@@ -4633,14 +4703,14 @@ function App() {
   };
   const applyBreakthroughChoiceEffect = (breakthroughId, optionId, amount, details = {}) => {
     if (optionId === 'normal-health') {
-      setMarkStates((store) => applyGhostCapacityDelta(store, 'p1-stat-正常血量-ghost', 4, amount));
+      setMarkStates((store) => applyGhostCapacityDelta(store, 'p1-stat-正常血量-ghost', NORMAL_HEALTH_GHOST_COUNT, amount));
       setThresholdBonuses((prev) => ({
         ...prev,
         bodyMedium: prev.bodyMedium + amount,
         soulMedium: prev.soulMedium + amount,
       }));
     } else if (optionId === 'danger-health') {
-      setMarkStates((store) => applyGhostCapacityDelta(store, 'p1-stat-险境血量-ghost', 4, amount));
+      setMarkStates((store) => applyGhostCapacityDelta(store, 'p1-stat-险境血量-ghost', DANGER_HEALTH_GHOST_COUNT, amount));
       setThresholdBonuses((prev) => ({
         ...prev,
         bodyHeavy: prev.bodyHeavy + amount,
@@ -4649,7 +4719,7 @@ function App() {
     } else if (optionId === 'spirit') {
       setMarkStates((store) => applyQiCapacityDelta(store, amount));
     } else if (optionId === 'storage') {
-      setMarkStates((store) => applyGhostCapacityDelta(store, 'p1-stat-储物格-ghost', 5, amount));
+      setMarkStates((store) => applyGhostCapacityDelta(store, 'p1-stat-储物格-ghost', STORAGE_GHOST_COUNT, amount));
     } else if (optionId === 'non-core-attributes') {
       const titles = details.attributeTitles || [];
       if (titles.length) {
@@ -4665,7 +4735,7 @@ function App() {
         setMarkStates((store) => applyGhostCapacityDelta(
           store,
           'p1-stat-储物格-ghost',
-          5,
+          STORAGE_GHOST_COUNT,
           -amount * storageBonus,
         ));
       }
@@ -4714,7 +4784,7 @@ function App() {
       const nextBonus = selectedTechnique.storageCapacityBonus || 0;
       const delta = nextBonus - previousBonus;
       if (delta) {
-        setMarkStates((store) => applyGhostCapacityDelta(store, 'p1-stat-储物格-ghost', 5, delta));
+        setMarkStates((store) => applyGhostCapacityDelta(store, 'p1-stat-储物格-ghost', STORAGE_GHOST_COUNT, delta));
       }
       setBreakthroughChoiceDetails((prev) => ({
         ...prev,
@@ -4742,7 +4812,7 @@ function App() {
       setMarkStates((store) => {
         let next = applyFoundationBreakthroughMarkEffects(store);
         if (techniqueStorageBonus) {
-          next = applyGhostCapacityDelta(next, 'p1-stat-储物格-ghost', 5, techniqueStorageBonus);
+          next = applyGhostCapacityDelta(next, 'p1-stat-储物格-ghost', STORAGE_GHOST_COUNT, techniqueStorageBonus);
         }
         return next;
       });
@@ -4788,7 +4858,7 @@ function App() {
       setMarkStates((store) => {
         let next = revertFoundationBreakthroughMarkEffects(store);
         if (fixed.techniqueStorageBonus) {
-          next = applyGhostCapacityDelta(next, 'p1-stat-储物格-ghost', 5, -fixed.techniqueStorageBonus);
+          next = applyGhostCapacityDelta(next, 'p1-stat-储物格-ghost', STORAGE_GHOST_COUNT, -fixed.techniqueStorageBonus);
         }
         return next;
       });
@@ -4844,7 +4914,7 @@ function App() {
         const nextBonus = automaticTechnique.storageCapacityBonus || 0;
         const delta = nextBonus - previousBonus;
         if (delta) {
-          setMarkStates((store) => applyGhostCapacityDelta(store, 'p1-stat-储物格-ghost', 5, delta));
+          setMarkStates((store) => applyGhostCapacityDelta(store, 'p1-stat-储物格-ghost', STORAGE_GHOST_COUNT, delta));
         }
         setBreakthroughChoiceDetails((prev) => ({
           ...prev,
@@ -5028,7 +5098,7 @@ function App() {
   );
   const loadCommunityResource = (resource) => {
     if (resource.type === 'talent' || resource.type === 'punishment') {
-      const emptySlot = Array.from({ length: 4 }, (_, index) => index)
+      const emptySlot = Array.from({ length: MAX_TALENT_SLOTS }, (_, index) => index)
         .find((index) => !drawnTalents[index]);
       if (emptySlot == null) {
         const message = '已满，无法载入';

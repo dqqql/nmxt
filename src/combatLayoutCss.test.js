@@ -36,12 +36,13 @@ describe('combat layout CSS', () => {
       mainSource.indexOf('function DamageThreshold'),
     );
 
-    expect(ruleBody('.rightPane')).toContain('grid-template-rows: 92px minmax(0, 0.84fr) 174px minmax(0, 1.16fr)');
-    expect(ruleBody('.pageOneStatusRow')).toContain('grid-template-columns: minmax(0, 1fr) 246px');
+    expect(ruleBody('.rightPane')).toContain('grid-template-rows: 84px minmax(0, 1.04fr) minmax(0, 0.92fr)');
+    expect(ruleBody('.pageOneStatusRow')).toContain('grid-template-columns: minmax(0, 1fr) 230px');
+    expect(ruleBody('.pageOneStatusColumn')).toContain('grid-template-rows: minmax(0, 1.36fr) minmax(134px, 0.72fr)');
     expect(ruleBody('.thresholdPanelBody')).toContain('grid-template-columns: minmax(0, 1fr)');
     expect(ruleBody('.thresholdPanelBody')).toContain('grid-template-rows: repeat(2, minmax(0, 1fr))');
-    expect(ruleBody('.thresholdPanel .damageThreshold')).toContain('grid-template-columns: 128px minmax(0, 1fr)');
-    expect(ruleBody('.pageOneStatusRow .statRow.hasNote')).toContain('grid-template-columns: 82px max-content minmax(0, 1fr)');
+    expect(ruleBody('.thresholdPanel .damageThreshold')).toContain('grid-template-columns: 104px minmax(0, 1fr)');
+    expect(ruleBody('.pageOneStatusRow .statRow.hasNote')).toContain('grid-template-columns: 76px max-content minmax(0, 1fr)');
     expect(ruleBody('.pageOneStatusRow .statNote')).toContain('white-space: nowrap');
     expect(ruleBody('.quickReferencePanel .conflictContent p')).toContain('white-space: nowrap');
     expect(statRowSource).not.toContain('stacked');
@@ -88,10 +89,10 @@ describe('combat layout CSS', () => {
     const cells = ruleBody('.thresholdPanel .damageScale > span');
     const steps = ruleBody('.thresholdPanel .damageScale .thresholdStep');
     const inputs = ruleBody('.thresholdPanel .thresholdStep input');
-    expect(cells).toContain('font-size: 15px');
+    expect(cells).toContain('font-size: 13.5px');
     expect(cells).toContain('font-weight: 900');
-    expect(steps).toContain('grid-template-rows: 16px minmax(0, 1fr)');
-    expect(inputs).toContain('font-size: 16px');
+    expect(steps).toContain('grid-template-rows: 15px minmax(0, 1fr)');
+    expect(inputs).toContain('font-size: 15px');
     expect(inputs).toContain('font-weight: 900');
     expect(inputs).toContain('text-align: center');
   });

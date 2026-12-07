@@ -1,7 +1,8 @@
 [
-  { "label": "颗", "count": 10, "shape": "circle", "columns": 5 },
-  { "label": "袋", "count": 10, "shape": "bag", "columns": 5 },
-  { "label": "包", "count": 10, "shape": "square", "columns": 5 },
-  { "label": "中品", "count": 10, "shape": "triangle", "columns": 5 },
-  { "label": "上品", "count": 10, "shape": "star", "columns": 5 }
+  { "id": "low-piece", "label": "颗下品灵石", "unit": "颗", "countField": "spiritStoneLowPiece", "maxCount": 20, "tokenCount": 5, "tokenStep": 20, "shape": "circle" },
+  { "id": "low-bag", "label": "袋下品灵石", "unit": "袋", "countField": "spiritStoneLowBag", "maxCount": 20, "tokenCount": 5, "tokenStep": 20, "shape": "circle" },
+  { "id": "mid-piece", "label": "颗中品灵石", "unit": "颗", "countField": "spiritStoneMidPiece", "maxCount": 20, "tokenCount": 5, "tokenStep": 20, "shape": "circle" },
+  { "id": "high-piece", "label": "颗上品灵石", "unit": "颗", "countField": "spiritStoneHighPiece", "maxCount": 20, "tokenCount": 5, "tokenStep": 20, "shape": "circle" },
+  { "id": "supreme-piece", "label": "颗极品灵石", "unit": "颗", "countField": "spiritStoneSupremePiece", "maxCount": 20, "tokenCount": 5, "tokenStep": 20, "shape": "circle" },
+  { "id": "immortal-piece", "label": "颗仙品灵石", "unit": "颗", "countField": "spiritStoneImmortalPiece", "maxCount": 20, "tokenCount": 5, "tokenStep": 20, "shape": "circle" }
 ]
