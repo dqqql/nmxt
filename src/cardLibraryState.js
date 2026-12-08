@@ -1,9 +1,10 @@
 export const CARD_LIBRARY_CONFIG = {
-  spells: { title: '神通', libraryTitle: '神通库', slotCapacity: 4, libraryCapacity: 4 },
-  insights: { title: '感悟', libraryTitle: '感悟库', slotCapacity: 4, libraryCapacity: 4 },
-  arts: { title: '秘法', libraryTitle: '秘法库', slotCapacity: 2, libraryCapacity: 2 },
-  originInsights: { title: '本源感悟', libraryTitle: '本源感悟库', slotCapacity: 2, libraryCapacity: 2 },
-  treasures: { title: '灵宝', libraryTitle: '灵宝库', slotCapacity: 3, libraryCapacity: 4 },
+  daoMethods: { title: '功法', libraryTitle: '魂海', vault: 'soulSea', slotCapacity: 2, libraryCapacity: 20 },
+  spells: { title: '神通', libraryTitle: '魂海', vault: 'soulSea', slotCapacity: 3, libraryCapacity: 20 },
+  insights: { title: '感悟', libraryTitle: '魂海', vault: 'soulSea', slotCapacity: 3, libraryCapacity: 20 },
+  arts: { title: '秘法', libraryTitle: '魂海', vault: 'soulSea', slotCapacity: 2, libraryCapacity: 20 },
+  originInsights: { title: '本源感悟', libraryTitle: '魂海', vault: 'soulSea', slotCapacity: 2, libraryCapacity: 20 },
+  treasures: { title: '灵宝', libraryTitle: '储物袋', vault: 'storageBag', slotCapacity: 2, libraryCapacity: 20 },
 };
 
 export function createCardKey(category, card) {

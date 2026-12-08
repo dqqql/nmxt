@@ -49,7 +49,7 @@ describe('combat layout CSS', () => {
     expect(statRowSource).toContain('separator="，"');
   });
 
-  it('moves combat into page two and keeps every existing ability group', () => {
+  it('moves combat into page two deck and enforces the new 18-card category limits', () => {
     const pageOneSource = mainSource.slice(
       mainSource.indexOf('function PageOne()'),
       mainSource.indexOf('function SpellTable'),
@@ -62,22 +62,14 @@ describe('combat layout CSS', () => {
     expect(pageOneSource).not.toContain('<CombatPanel />');
     expect(pageOneSource).toContain('pageOneStatusRow');
     expect(pageOneSource).toContain('thresholdPanel');
-    expect(pageTwoSource).toContain('<CombatPanel />');
-    ['神通', '秘法', '灵宝', '感悟', '本源感悟', '功法'].forEach((title) => {
-      expect(pageTwoSource).toContain(`title="${title}"`);
-      expect(pageTwoSource).toContain(`rows={rowsFor('${title}')}`);
-    });
-    expect(mainSource).toContain("{ title: '神通', rows: 4");
+    expect(pageTwoSource).toContain('<PageTwoDeck');
+    expect(pageTwoSource).toContain('attackBuffs={attackBuffs}');
+    expect(mainSource).toContain("{ title: '功法', rows: 2");
+    expect(mainSource).toContain("{ title: '神通', rows: 3");
+    expect(mainSource).toContain("{ title: '感悟', rows: 3");
     expect(mainSource).toContain("{ title: '秘法', rows: 2");
-    expect(mainSource).toContain("{ title: '灵宝', rows: 3");
-    expect(mainSource).toContain("{ title: '功法', rows: 3");
-    expect(mainSource).toContain('<b>法门普攻增益一</b>');
-    expect(mainSource).toContain('<b>法门普攻增益二</b>');
-    expect(pageTwoSource).toContain("{ name: '道源效果', text: source?.effect || '' }");
-    expect(pageTwoSource).not.toContain('道源本源效果');
-    expect(pageTwoSource).toContain("{ name: '大道效果', text: dao?.effect || '' }");
-    expect(pageTwoSource).toMatch(/<PageTwoCardGroup title="秘法" category="arts" rows=\{rowsFor\('秘法'\)\}/);
-    expect(pageTwoSource).not.toContain('title="秘法" rows={rowsFor(\'秘法\')} cards={prefillFor(\'秘法\')} className="pageTwoThreeAcross"');
+    expect(mainSource).toContain("{ title: '本源感悟', rows: 2");
+    expect(mainSource).toContain("{ title: '灵宝', rows: 2");
   });
 
   it('uses double line spacing for multi-line page-two content', () => {

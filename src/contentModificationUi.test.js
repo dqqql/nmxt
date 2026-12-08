@@ -22,7 +22,7 @@ describe('requested content and layout modifications', () => {
 
   it('shows an extra selected method beside the original method and not as a dao method', () => {
     expect(mainSource).toContain("[option?.name, ...extraMethodNames].filter(Boolean).join(' / ')");
-    expect(mainSource).toContain("if (title === '功法') return uniqueCards(upgradeCards.daoMethods);");
+    expect(mainSource).toContain('daoMethods: [...uniqueCards(upgradeCards.daoMethods), ...(manualCards.daoMethods || [])]');
     expect(mainSource).not.toContain("uniqueCards([...upgradeCards.daoMethods, ...upgradeCards.extraMethods])");
   });
 

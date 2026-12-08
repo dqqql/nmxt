@@ -23,6 +23,8 @@ import {
   questionnaireConfig,
 } from './data';
 import gameLogo from './assets/game-logo.png';
+import PageTwoDeck, { PageTwoPrintSheet } from './PageTwoDeck';
+import { buildPageTwoDeckData } from './pageTwoDeckState';
 import PageSix from './PageSix';
 import CardActionMenu from './CardActionMenu';
 import ToolRail from './ToolRail';
@@ -218,12 +220,12 @@ function getFateDisplayDetails(title) {
 }
 
 const pdfSpellGroups = [
-  { title: '神通', rows: 4, className: 'pdfTall' },
-  { title: '本源感悟', rows: 2, className: 'pdfTall' },
+  { title: '功法', rows: 2, className: 'pdfShort' },
+  { title: '神通', rows: 3, className: 'pdfTall' },
+  { title: '感悟', rows: 3, className: 'pdfMid' },
   { title: '秘法', rows: 2, className: 'pdfMid' },
-  { title: '感悟', rows: 4, className: 'pdfMid' },
-  { title: '功法', rows: 3, className: 'pdfShort' },
-  { title: '灵宝', rows: 3, className: 'pdfShort' },
+  { title: '本源感悟', rows: 2, className: 'pdfTall' },
+  { title: '灵宝', rows: 2, className: 'pdfShort' },
 ];
 
 const pageTabs = [
@@ -263,6 +265,7 @@ const defaultTexts = {
   belong: '',
   daoHeart: '',
   identity: '',
+  goldenCoreSourceEffect: '',
   spiritStoneLowPiece: '0',
   spiritStoneLowBag: '0',
   spiritStoneMidPiece: '0',
@@ -612,6 +615,7 @@ function markRemovedPackResource(card, packs = []) {
 
 function getLibraryCardPools(current, upgradeCards, manualCards = {}) {
   return {
+    daoMethods: [...uniqueCards(upgradeCards.daoMethods), ...(manualCards.daoMethods || [])],
     spells: [...uniqueCards([
       ...(current.source?._selectedInitialSkill ? [current.source._selectedInitialSkill] : getInitialSourceSkills(current.source)),
       ...upgradeCards.skills,
@@ -1967,6 +1971,8 @@ function EditableFeatureTable({ rows, namePrefix, effectPrefix, className = '' }
 function PageTwo() {
   const {
     current,
+    texts,
+    setText,
     upgradeCards,
     libraryViews,
     moveLibraryCard,
@@ -1974,61 +1980,31 @@ function PageTwo() {
     openManualCardPrompt,
     deleteCardFromLibrary,
   } = useSheet();
-  const source = current.source;
-  const dao = current.dao;
-
-  const rowsFor = (title) => pdfSpellGroups.find((group) => group.title === title)?.rows || 0;
-
-  const prefillFor = (title) => {
-    if (title === '神通') return libraryViews.spells.slots;
-    if (title === '秘法') return libraryViews.arts.slots;
-    if (title === '感悟') return libraryViews.insights.slots;
-    if (title === '本源感悟') return libraryViews.originInsights.slots;
-    if (title === '功法') return uniqueCards(upgradeCards.daoMethods);
-    if (title === '灵宝') return libraryViews.treasures.slots;
-    return [];
-  };
+  const attackBuffs = getUnlockedMethodAttackBuffs(current.method, current.realm, upgradeCards);
 
   return (
-    <div className="sheet pdfSheet sheetPageTwo">
-      <PdfSheetHeader />
-      <main className="pdfPageBody pdfTwoGrid">
-        <div className="pageTwoColumn pageTwoColumnLeft">
-          <section className="pageTwoAttackGroup">
-            <h2 className="pdfTableTitle">普攻</h2>
-            <CombatPanel />
-          </section>
-          <PageTwoCardGroup
-            title="神通"
-            category="spells"
-            rows={rowsFor('神通')}
-            cards={prefillFor('神通')}
-            libraryView={libraryViews.spells}
-            onMove={moveLibraryCard}
-            onExchange={beginLibraryExchange}
-            onAdd={openManualCardPrompt}
-            onDelete={deleteCardFromLibrary}
-            className="pageTwoFourAcross"
-          />
-          <PageTwoCardGroup title="秘法" category="arts" rows={rowsFor('秘法')} cards={prefillFor('秘法')} libraryView={libraryViews.arts} onMove={moveLibraryCard} onExchange={beginLibraryExchange} onAdd={openManualCardPrompt} onDelete={deleteCardFromLibrary} />
-          <PageTwoCardGroup title="灵宝" category="treasures" rows={rowsFor('灵宝')} cards={prefillFor('灵宝')} libraryView={libraryViews.treasures} onMove={moveLibraryCard} onExchange={beginLibraryExchange} onAdd={openManualCardPrompt} onDelete={deleteCardFromLibrary} className="pageTwoThreeAcross" />
-        </div>
-        <div className="pageTwoColumn pageTwoColumnRight">
-          <PageTwoCardGroup
-            title="道源 / 大道效果"
-            rows={2}
-            className="pageTwoEffectGroup"
-            cards={[
-              { name: '道源效果', text: source?.effect || '' },
-              { name: '大道效果', text: dao?.effect || '' },
-            ]}
-          />
-          <PageTwoCardGroup title="感悟" category="insights" rows={rowsFor('感悟')} cards={prefillFor('感悟')} libraryView={libraryViews.insights} onMove={moveLibraryCard} onExchange={beginLibraryExchange} onAdd={openManualCardPrompt} onDelete={deleteCardFromLibrary} />
-          <PageTwoCardGroup title="本源感悟" category="originInsights" rows={rowsFor('本源感悟')} cards={prefillFor('本源感悟')} libraryView={libraryViews.originInsights} onMove={moveLibraryCard} onExchange={beginLibraryExchange} onAdd={openManualCardPrompt} onDelete={deleteCardFromLibrary} />
-          <PageTwoCardGroup title="功法" rows={rowsFor('功法')} cards={prefillFor('功法')} className="pageTwoThreeAcross" />
-        </div>
-      </main>
-    </div>
+    <PageTwoDeck
+      current={current}
+      texts={texts}
+      setText={setText}
+      libraryViews={libraryViews}
+      attackBuffs={attackBuffs}
+      onMove={moveLibraryCard}
+      onExchange={beginLibraryExchange}
+      onAdd={openManualCardPrompt}
+      onDelete={deleteCardFromLibrary}
+      renderText={(text, className) => (
+        <AutoFitText className={className} fitOptions={{ minRatio: 0.48, minPx: 8 }}>
+          {text || ''}
+        </AutoFitText>
+      )}
+      renderCornerMark={(card, index) => (
+        <CornerMark
+          id={`p2-${card.id}-${index}-corner`}
+          ariaLabel={`${card.name}左上角标记`}
+        />
+      )}
+    />
   );
 }
 
@@ -2582,15 +2558,59 @@ function renderSheetPage(pageId) {
 }
 
 function PrintPageRenderer({ pages }) {
-  const lastPageIndex = pages.length - 1;
+  const { current, texts, upgradeCards, libraryViews } = useSheet();
+  const attackBuffs = getUnlockedMethodAttackBuffs(current.method, current.realm, upgradeCards);
+  const { printPages } = buildPageTwoDeckData({
+    current,
+    texts,
+    libraryViews,
+    attackBuffs,
+  });
+
+  const expandedPages = pages.flatMap((page) => {
+    if (page.id === 'p2') {
+      return printPages.map((cards, pageIndex) => ({
+        key: `p2-${pageIndex}`,
+        id: 'p2',
+        portrait: true,
+        render: () => (
+          <PageTwoPrintSheet
+            cards={cards}
+            pageIndex={pageIndex}
+            totalPages={printPages.length}
+            characterName={texts.name || ''}
+            renderText={(text, className) => (
+              <AutoFitText className={className} fitOptions={{ minRatio: 0.48, minPx: 8 }}>
+                {text || ''}
+              </AutoFitText>
+            )}
+            renderCornerMark={(card, index) => (
+              <CornerMark
+                id={`p2-print-${card.id}-${index}-corner`}
+                ariaLabel={`${card.name}左上角标记`}
+              />
+            )}
+          />
+        ),
+      }));
+    }
+    return [{
+      key: page.id,
+      id: page.id,
+      portrait: false,
+      render: () => renderSheetPage(page.id),
+    }];
+  });
+
+  const lastPageIndex = expandedPages.length - 1;
   return (
     <div className="printPageStack" aria-hidden="true" inert={true}>
-      {pages.map((page, index) => (
+      {expandedPages.map((page, index) => (
         <section
-          key={page.id}
-          className={`printPage printPage-${page.id}${index === lastPageIndex ? ' lastPrintPage' : ''}`}
+          key={page.key}
+          className={`printPage printPage-${page.id}${page.portrait ? ' printPage-portrait' : ''}${index === lastPageIndex ? ' lastPrintPage' : ''}`}
         >
-          {renderSheetPage(page.id)}
+          {page.render()}
         </section>
       ))}
     </div>
@@ -5616,7 +5636,7 @@ function App() {
     const card = createRoomDeliveryCard(createCardSnapshot(), {
       current,
       libraryViews,
-      daoMethods: uniqueCards(upgradeCards.daoMethods).slice(0, pdfSpellGroups.find(({ title }) => title === '功法').rows),
+      daoMethods: libraryViews.daoMethods.slots,
       attackBuffs: getUnlockedMethodAttackBuffs(current.method, current.realm, upgradeCards),
     });
     const response = await fetch(`${base.replace(/\/$/, '')}/api/deliver`, {

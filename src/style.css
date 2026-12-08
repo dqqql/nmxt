@@ -7349,6 +7349,11 @@ body {
     margin: 0;
   }
 
+  @page portrait-cards {
+    size: A4 portrait;
+    margin: 0;
+  }
+
   :root {
     --print-sheet-width: 1760px;
     --print-a4-page-width: 297mm;
@@ -7435,6 +7440,20 @@ body {
     width: var(--print-sheet-width) !important;
     height: 1245px !important;
     min-height: 0 !important;
+    break-after: auto !important;
+    page-break-after: auto !important;
+  }
+
+  .printPage.printPage-portrait {
+    page: portrait-cards;
+    width: 210mm;
+    height: 297mm;
+  }
+
+  .printPage .sheetPageTwoPrint {
+    width: 1245px !important;
+    height: 1760px !important;
+    min-height: 1760px !important;
     break-after: auto !important;
     page-break-after: auto !important;
   }

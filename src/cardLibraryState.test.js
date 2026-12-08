@@ -20,7 +20,7 @@ describe('card library state', () => {
     expect(view.slots.map((card) => card.name)).toEqual(['卡片 1', '卡片 2']);
     expect(view.library.map((card) => card.name)).toEqual(['卡片 3', '卡片 4']);
     expect(view.slotFull).toBe(true);
-    expect(view.libraryFull).toBe(true);
+    expect(view.libraryFull).toBe(false);
   });
 
   it('moves a card when the destination has capacity', () => {
