@@ -1998,12 +1998,6 @@ function PageTwo() {
           {text || ''}
         </AutoFitText>
       )}
-      renderCornerMark={(card, index) => (
-        <CornerMark
-          id={`p2-${card.id}-${index}-corner`}
-          ariaLabel={`${card.name}左上角标记`}
-        />
-      )}
     />
   );
 }
@@ -2583,12 +2577,6 @@ function PrintPageRenderer({ pages }) {
               <AutoFitText className={className} fitOptions={{ minRatio: 0.48, minPx: 8 }}>
                 {text || ''}
               </AutoFitText>
-            )}
-            renderCornerMark={(card, index) => (
-              <CornerMark
-                id={`p2-print-${card.id}-${index}-corner`}
-                ariaLabel={`${card.name}左上角标记`}
-              />
             )}
           />
         ),

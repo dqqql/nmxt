@@ -4,7 +4,6 @@ import {
   Eye,
   FolderInput,
   FolderOutput,
-  LayoutGrid,
   MoreVertical,
   PencilLine,
   Plus,
@@ -17,7 +16,6 @@ import { CARD_LIBRARY_CONFIG } from './cardLibraryState';
 import {
   PAGE_TWO_CARDS_PER_PAGE,
   PAGE_TWO_MAX_ACTIVE_CARDS,
-  SOUL_SEA_CATEGORIES,
   buildPageTwoDeckData,
 } from './pageTwoDeckState';
 import './pageTwoDeck.css';
@@ -40,8 +38,32 @@ const ADDABLE_CATEGORIES = [
   { id: 'treasures', label: '灵宝', vault: '储物袋' },
 ];
 
-export function PageTwoPrintCard({ card, index, renderText, renderCornerMark }) {
+export function PageTwoPrintCard({
+  card,
+  index,
+  renderText,
+  renderCornerMark,
+  interactive = false,
+  hasActions = false,
+  onClick,
+  onContextMenu,
+  onMoreClick,
+  onEmptyContextMenu,
+  showEmptyPlaceholder = false,
+}) {
   if (!card) {
+    if (showEmptyPlaceholder) {
+      return (
+        <div
+          className="pageTwoPrintCard pageTwoPrintCardSlotEmpty"
+          data-print-card-empty={index}
+          onContextMenu={onEmptyContextMenu}
+        >
+          <span>空卡位 {index + 1}</span>
+          <small>右键添加卡片</small>
+        </div>
+      );
+    }
     return <div className="pageTwoPrintCard pageTwoPrintCardEmpty" aria-hidden="true" />;
   }
 
@@ -49,12 +71,38 @@ export function PageTwoPrintCard({ card, index, renderText, renderCornerMark }) 
 
   return (
     <article
-      className={`pageTwoPrintCard tone-${card.tone}`}
+      className={`pageTwoPrintCard tone-${card.tone}${interactive ? ' is-interactive' : ''}`}
       data-print-card-category={card.category}
+      data-deck-card={interactive ? card.category : undefined}
+      role={interactive ? 'button' : undefined}
+      tabIndex={interactive ? 0 : undefined}
+      onClick={interactive ? onClick : undefined}
+      onContextMenu={interactive ? onContextMenu : undefined}
+      onKeyDown={interactive ? (event) => {
+        if (event.key === 'Enter' || event.key === ' ') {
+          event.preventDefault();
+          onClick?.(event);
+        }
+      } : undefined}
     >
       <header className="pageTwoPrintCardHeader">
-        <span className={`pageTwoPrintBadge tone-${card.tone}`}>{card.badge}</span>
-        {renderCornerMark ? renderCornerMark(card, index) : null}
+        <span className="pageTwoPrintBadge">{card.badge}</span>
+        <div className="pageTwoPrintCardHeaderRight">
+          {renderCornerMark ? renderCornerMark(card, index) : null}
+          {interactive && hasActions ? (
+            <button
+              type="button"
+              className="deckCardMoreBtn"
+              aria-label={`打开${card.name}操作菜单`}
+              onClick={(event) => {
+                event.stopPropagation();
+                onMoreClick?.(event);
+              }}
+            >
+              <MoreVertical size={14} />
+            </button>
+          ) : null}
+        </div>
       </header>
 
       {isAttack ? (
@@ -81,7 +129,10 @@ export function PageTwoPrintCard({ card, index, renderText, renderCornerMark }) 
         </div>
       ) : (
         <div className="pageTwoPrintCardBody">
-          <h3 className="pageTwoPrintCardTitle">{card.name}</h3>
+          <h3 className="pageTwoPrintCardTitle">
+            <span>{card.name}</span>
+            {interactive && card.manual ? <em className="deckCardTag">手动</em> : null}
+          </h3>
           <div className="pageTwoPrintCardTextWrap">
             {renderText ? renderText(card.text, 'pageTwoPrintCardText') : (
               <div className="pageTwoPrintCardText">{card.text}</div>
@@ -109,14 +160,11 @@ export function PageTwoPrintSheet({
 
   return (
     <div className={`sheet pdfSheet sheetPageTwoPrint ${className}`.trim()}>
-      <header className="pageTwoPrintHeader">
-        <div className="pageTwoPrintHeaderLeft">
-          <img src={gameLogo} alt="逆命仙途" className="pageTwoPrintLogo" />
-          <h1>角色卡 - 角色资源</h1>
+      <header className="pdfSheetHeader pageTwoPrintHeader">
+        <img src={gameLogo} alt="逆命仙途" className="pdfLogo" />
+        <div className="pageTwoPrintHeaderRight">
           {characterName ? <span className="pageTwoPrintCharName">{characterName}</span> : null}
-        </div>
-        <div className="pageTwoPrintPageNum">
-          第 {pageIndex + 1} / {totalPages} 页 · 竖版卡组
+          <h1>角色卡 - 角色资源（{pageIndex + 1}/{totalPages}）</h1>
         </div>
       </header>
       <main className="pageTwoPrintGrid" aria-label={`角色资源第 ${pageIndex + 1} 页`}>
@@ -148,13 +196,10 @@ export default function PageTwoDeck({
   renderCornerMark,
 }) {
   const [activeTab, setActiveTab] = useState('deck'); // 'deck' | 'soulSea' | 'storageBag'
-  const [viewMode, setViewMode] = useState('deck'); // 'deck' | 'preview'
   const [soulSeaFilter, setSoulSeaFilter] = useState('all');
   const [detailCard, setDetailCard] = useState(null);
   const [goldenCoreModalOpen, setGoldenCoreModalOpen] = useState(false);
-  const [addCategoryMenuOpen, setAddCategoryMenuOpen] = useState(false);
-  const [contextMenu, setContextMenu] = useState(null); // { card, x, y }
-  const addMenuRef = useRef(null);
+  const [contextMenu, setContextMenu] = useState(null); // { type: 'card' | 'blank', card?, tab?, x, y }
   const contextMenuRef = useRef(null);
 
   const deckData = useMemo(() => buildPageTwoDeckData({
@@ -166,12 +211,23 @@ export default function PageTwoDeck({
 
   const {
     activeCards,
-    printPages,
     soulSeaCards,
     storageBagCards,
     categoryCounts,
     goldenCoreEffectText,
   } = deckData;
+
+  const leftPageCards = useMemo(
+    () => Array.from({ length: PAGE_TWO_CARDS_PER_PAGE }, (_, i) => activeCards[i] || null),
+    [activeCards],
+  );
+  const rightPageCards = useMemo(
+    () => Array.from(
+      { length: PAGE_TWO_CARDS_PER_PAGE },
+      (_, i) => activeCards[PAGE_TWO_CARDS_PER_PAGE + i] || null,
+    ),
+    [activeCards],
+  );
 
   const filteredSoulSeaCards = useMemo(() => (
     soulSeaFilter === 'all'
@@ -180,19 +236,15 @@ export default function PageTwoDeck({
   ), [soulSeaCards, soulSeaFilter]);
 
   useEffect(() => {
-    if (!contextMenu && !addCategoryMenuOpen) return undefined;
+    if (!contextMenu && !detailCard && !goldenCoreModalOpen) return undefined;
     const handlePointerDown = (event) => {
       if (contextMenu && !contextMenuRef.current?.contains(event.target)) {
         setContextMenu(null);
-      }
-      if (addCategoryMenuOpen && !addMenuRef.current?.contains(event.target)) {
-        setAddCategoryMenuOpen(false);
       }
     };
     const handleKeyDown = (event) => {
       if (event.key === 'Escape') {
         setContextMenu(null);
-        setAddCategoryMenuOpen(false);
         setDetailCard(null);
         setGoldenCoreModalOpen(false);
       }
@@ -203,7 +255,7 @@ export default function PageTwoDeck({
       document.removeEventListener('pointerdown', handlePointerDown);
       document.removeEventListener('keydown', handleKeyDown);
     };
-  }, [contextMenu, addCategoryMenuOpen]);
+  }, [contextMenu, detailCard, goldenCoreModalOpen]);
 
   const getCardActions = (card) => {
     if (!card) return [];
@@ -269,12 +321,28 @@ export default function PageTwoDeck({
     return actions;
   };
 
+  const clampMenuPosition = (event, estimatedHeight = 240) => {
+    const winW = typeof window !== 'undefined' ? window.innerWidth : 1280;
+    const winH = typeof window !== 'undefined' ? window.innerHeight : 800;
+    return {
+      x: Math.max(12, Math.min(event.clientX, winW - 220)),
+      y: Math.max(12, Math.min(event.clientY, winH - estimatedHeight)),
+    };
+  };
+
   const openCardContextMenu = (event, card) => {
     event.preventDefault();
     event.stopPropagation();
-    const x = Math.min(event.clientX, (typeof window !== 'undefined' ? window.innerWidth : 1280) - 210);
-    const y = Math.min(event.clientY, (typeof window !== 'undefined' ? window.innerHeight : 800) - 220);
-    setContextMenu({ card, x: Math.max(12, x), y: Math.max(12, y) });
+    const { x, y } = clampMenuPosition(event, 220);
+    setContextMenu({ type: 'card', card, x, y });
+  };
+
+  const openBlankContextMenu = (event) => {
+    if (event.target?.closest?.('[data-deck-card]')) return;
+    event.preventDefault();
+    event.stopPropagation();
+    const { x, y } = clampMenuPosition(event, 310);
+    setContextMenu({ type: 'blank', tab: activeTab, x, y });
   };
 
   const handleTileClick = (card) => {
@@ -286,14 +354,12 @@ export default function PageTwoDeck({
     setDetailCard(card);
   };
 
-  const renderCardTile = (card) => {
+  const renderVaultCardTile = (card) => {
     const actions = getCardActions(card);
-    const isAttack = card.category === 'attack';
-
     return (
       <article
         key={card.id}
-        className={`deckCardTile tone-${card.tone}`}
+        className="deckCardTile"
         role="button"
         tabIndex={0}
         onClick={() => handleTileClick(card)}
@@ -306,9 +372,8 @@ export default function PageTwoDeck({
         }}
         data-deck-card={card.category}
       >
-        <span className={`deckCardBadge tone-${card.tone}`}>{card.badge}</span>
-        <div className="deckCardTileHead">
-          <h3 className="deckCardTitle">{card.name}</h3>
+        <header className="deckCardTileHeader">
+          <span className="deckCardBadge">{card.badge}</span>
           {actions.length ? (
             <button
               type="button"
@@ -316,235 +381,172 @@ export default function PageTwoDeck({
               aria-label={`打开${card.name}操作菜单`}
               onClick={(event) => openCardContextMenu(event, card)}
             >
-              <MoreVertical size={15} />
+              <MoreVertical size={14} />
             </button>
           ) : null}
+        </header>
+        <div className="deckCardTileBody">
+          <h3 className="deckCardTitle">
+            <span>{card.name}</span>
+            {card.manual ? <em className="deckCardTag">手动</em> : null}
+          </h3>
+          <p className="deckCardPreview">{card.text}</p>
         </div>
-        <p className="deckCardPreview">
-          {isAttack
-            ? `${card.attackBase}${card.attackBuffs?.length ? ` · 已解锁 ${card.attackBuffs.length} 项法门增益` : ''}`
-            : card.text}
-        </p>
-        <footer className="deckCardMeta">
-          <span>
-            {card.location === 'library'
-              ? card.vaultLabel
-              : card.system
-                ? '固有卡'
-                : card.editableTextField
-                  ? '可编辑'
-                  : '已配置'}
-          </span>
-          {card.manual ? <span className="deckCardTag">手动</span> : null}
-        </footer>
       </article>
     );
   };
 
-  const visibleCards = activeTab === 'deck'
-    ? activeCards
-    : activeTab === 'soulSea'
-      ? filteredSoulSeaCards
-      : storageBagCards;
+  const renderSpreadHalf = (cards, pageNumber, offset) => {
+    const filledCount = cards.filter(Boolean).length;
+    return (
+      <section
+        className="pageTwoSpreadPage"
+        aria-label={`角色资源第 ${pageNumber} 页`}
+        data-spread-page={pageNumber}
+        onContextMenu={openBlankContextMenu}
+      >
+        <header className="pdfTableTitle pageTwoSpreadPageHead">
+          <span>第 {pageNumber} 页</span>
+          <small>{filledCount} / {PAGE_TWO_CARDS_PER_PAGE}</small>
+        </header>
+        <div className="pageTwoSpreadGrid">
+          {cards.map((card, slotIndex) => {
+            const globalIndex = offset + slotIndex;
+            const actions = card ? getCardActions(card) : [];
+            return (
+              <PageTwoPrintCard
+                key={card?.id || `spread-empty-${globalIndex}`}
+                card={card}
+                index={globalIndex}
+                renderText={renderText}
+                renderCornerMark={renderCornerMark}
+                interactive={Boolean(card)}
+                hasActions={actions.length > 0}
+                showEmptyPlaceholder
+                onClick={card ? () => handleTileClick(card) : undefined}
+                onContextMenu={card ? (event) => openCardContextMenu(event, card) : undefined}
+                onMoreClick={card ? (event) => openCardContextMenu(event, card) : undefined}
+                onEmptyContextMenu={openBlankContextMenu}
+              />
+            );
+          })}
+        </div>
+      </section>
+    );
+  };
+
+  const blankMenuCategories = contextMenu?.tab === 'storageBag'
+    ? ADDABLE_CATEGORIES.filter((item) => item.id === 'treasures')
+    : contextMenu?.tab === 'soulSea'
+      ? ADDABLE_CATEGORIES.filter((item) => item.id !== 'treasures')
+      : ADDABLE_CATEGORIES;
 
   return (
     <div className="sheet pdfSheet sheetPageTwo sheetPageTwoDeck">
-      <header className="pageTwoDeckHeader">
-        <div className="pageTwoDeckBrand">
-          <img src={gameLogo} alt="逆命仙途" className="pageTwoDeckLogo" />
-          <div>
-            <h1>角色资源 · 卡组与卡库</h1>
-            <p className="pageTwoDeckSubtitle">
-              最多配置 {PAGE_TWO_MAX_ACTIVE_CARDS} 张卡（打印自动竖版 9 张/页，至多 2 页并自动向上补齐）
-            </p>
-          </div>
-        </div>
-        <div className="pageTwoDeckTopActions">
-          <div className="pageTwoViewSwitch" role="group" aria-label="第二页视图切换">
-            <button
-              type="button"
-              className={viewMode === 'deck' ? 'active' : ''}
-              onClick={() => setViewMode('deck')}
-            >
-              <LayoutGrid size={15} />
-              <span>卡组管理</span>
-            </button>
-            <button
-              type="button"
-              className={viewMode === 'preview' ? 'active' : ''}
-              onClick={() => setViewMode('preview')}
-            >
-              <Eye size={15} />
-              <span>竖版打印预览 ({printPages.length}页)</span>
-            </button>
-          </div>
-
-          <div className="pageTwoAddWrap" ref={addMenuRef}>
-            <button
-              type="button"
-              className="pageTwoAddBtn"
-              onClick={() => setAddCategoryMenuOpen((open) => !open)}
-              aria-expanded={addCategoryMenuOpen}
-            >
-              <Plus size={15} />
-              <span>添加卡片</span>
-            </button>
-            {addCategoryMenuOpen ? (
-              <div className="pageTwoAddMenu" role="menu" aria-label="选择要添加的卡片类别">
-                {ADDABLE_CATEGORIES.map((item) => (
-                  <button
-                    key={item.id}
-                    type="button"
-                    role="menuitem"
-                    onClick={() => {
-                      setAddCategoryMenuOpen(false);
-                      onAdd(item.id);
-                    }}
-                  >
-                    <span>添加{item.label}</span>
-                    <small>溢出存{item.vault}</small>
-                  </button>
-                ))}
-              </div>
-            ) : null}
-          </div>
-        </div>
+      <header className="pdfSheetHeader">
+        <img src={gameLogo} alt="逆命仙途" className="pdfLogo" />
+        <h1>角色卡 - 角色资源</h1>
       </header>
 
-      {viewMode === 'deck' ? (
-        <main className="pageTwoDeckMain">
-          <div className="pageTwoDeckTabBar">
-            <div className="pageTwoDeckTabs" role="tablist" aria-label="卡组与卡库切换">
-              <button
-                type="button"
-                role="tab"
-                aria-selected={activeTab === 'deck'}
-                className={`pageTwoDeckTab${activeTab === 'deck' ? ' active' : ''}`}
-                onClick={() => setActiveTab('deck')}
-              >
-                配置卡组 ({activeCards.length}/{PAGE_TWO_MAX_ACTIVE_CARDS})
-              </button>
-              <button
-                type="button"
-                role="tab"
-                aria-selected={activeTab === 'soulSea'}
-                className={`pageTwoDeckTab${activeTab === 'soulSea' ? ' active' : ''}`}
-                onClick={() => setActiveTab('soulSea')}
-              >
-                魂海 ({soulSeaCards.length})
-              </button>
-              <button
-                type="button"
-                role="tab"
-                aria-selected={activeTab === 'storageBag'}
-                className={`pageTwoDeckTab${activeTab === 'storageBag' ? ' active' : ''}`}
-                onClick={() => setActiveTab('storageBag')}
-              >
-                储物袋 ({storageBagCards.length})
-              </button>
-            </div>
-            <span className="pageTwoDeckHint">
-              左键查看卡牌，右键打开卡牌操作
-            </span>
+      <div className="pageTwoDeckBody">
+        <div className="pageTwoToolbar">
+          <div className="pageTwoDeckTabs" role="tablist" aria-label="卡组与卡库切换">
+            <button
+              type="button"
+              role="tab"
+              aria-selected={activeTab === 'deck'}
+              className={`pageTwoDeckTab${activeTab === 'deck' ? ' active' : ''}`}
+              onClick={() => setActiveTab('deck')}
+            >
+              配置卡组 ({activeCards.length}/{PAGE_TWO_MAX_ACTIVE_CARDS})
+            </button>
+            <button
+              type="button"
+              role="tab"
+              aria-selected={activeTab === 'soulSea'}
+              className={`pageTwoDeckTab${activeTab === 'soulSea' ? ' active' : ''}`}
+              onClick={() => setActiveTab('soulSea')}
+            >
+              魂海 ({soulSeaCards.length})
+            </button>
+            <button
+              type="button"
+              role="tab"
+              aria-selected={activeTab === 'storageBag'}
+              className={`pageTwoDeckTab${activeTab === 'storageBag' ? ' active' : ''}`}
+              onClick={() => setActiveTab('storageBag')}
+            >
+              储物袋 ({storageBagCards.length})
+            </button>
           </div>
 
           {activeTab === 'deck' ? (
             <div className="pageTwoQuotaStrip" aria-label="卡组各类上限">
-              <span className="quotaChip tone-daoMethod">功法 {categoryCounts.daoMethods.used}/{categoryCounts.daoMethods.max}</span>
-              <span className="quotaChip tone-spell">神通 {categoryCounts.spells.used}/{categoryCounts.spells.max}</span>
-              <span className="quotaChip tone-insight">感悟 {categoryCounts.insights.used}/{categoryCounts.insights.max}</span>
-              <span className="quotaChip tone-art">秘法 {categoryCounts.arts.used}/{categoryCounts.arts.max}</span>
-              <span className="quotaChip tone-originInsight">本源感悟 {categoryCounts.originInsights.used}/{categoryCounts.originInsights.max}</span>
-              <span className="quotaChip tone-treasure">灵宝 {categoryCounts.treasures.used}/{categoryCounts.treasures.max}</span>
-              <span className="quotaChip tone-sourceEffect">道源/金丹/大道 {categoryCounts.effects.used}/{categoryCounts.effects.max}</span>
-              <button
-                type="button"
-                className="quotaActionBtn"
-                onClick={() => setGoldenCoreModalOpen(true)}
-              >
-                <Sparkles size={13} />
-                <span>{goldenCoreEffectText ? '编辑金丹道源效果' : '填写金丹道源效果'}</span>
-              </button>
+              <span className="quotaChip">功法 {categoryCounts.daoMethods.used}/{categoryCounts.daoMethods.max}</span>
+              <span className="quotaChip">神通 {categoryCounts.spells.used}/{categoryCounts.spells.max}</span>
+              <span className="quotaChip">感悟 {categoryCounts.insights.used}/{categoryCounts.insights.max}</span>
+              <span className="quotaChip">秘法 {categoryCounts.arts.used}/{categoryCounts.arts.max}</span>
+              <span className="quotaChip">本源感悟 {categoryCounts.originInsights.used}/{categoryCounts.originInsights.max}</span>
+              <span className="quotaChip">灵宝 {categoryCounts.treasures.used}/{categoryCounts.treasures.max}</span>
+              <span className="quotaChip">固有效果 {categoryCounts.effects.used}/{categoryCounts.effects.max}</span>
             </div>
           ) : null}
 
-          {activeTab === 'soulSea' ? (
-            <div className="pageTwoSubBar">
-              <div className="pageTwoFilterPills" role="group" aria-label="魂海分类筛选">
-                {SOUL_SEA_FILTERS.map((filter) => {
-                  const count = filter.id === 'all'
-                    ? soulSeaCards.length
-                    : soulSeaCards.filter((card) => card.category === filter.id).length;
-                  return (
-                    <button
-                      key={filter.id}
-                      type="button"
-                      className={soulSeaFilter === filter.id ? 'active' : ''}
-                      onClick={() => setSoulSeaFilter(filter.id)}
-                    >
-                      {filter.label} ({count})
-                    </button>
-                  );
-                })}
-              </div>
-              <span className="pageTwoVaultDesc">魂海（宝库）存放功法、神通、感悟、秘法、本源感悟</span>
-            </div>
-          ) : null}
+          <span className="pageTwoDeckHint">左键查看卡牌 · 右键空白处添加卡片 · 右键卡牌操作</span>
+        </div>
 
-          {activeTab === 'storageBag' ? (
-            <div className="pageTwoSubBar">
-              <span className="pageTwoVaultDesc">储物袋存放未出战的灵宝卡</span>
-              <button
-                type="button"
-                className="quotaActionBtn"
-                onClick={() => onAdd('treasures')}
-              >
-                <Plus size={13} />
-                <span>添加灵宝</span>
-              </button>
+        {activeTab === 'deck' ? (
+          <main className="pageTwoSpreadMain" onContextMenu={openBlankContextMenu}>
+            <div className="pageTwoTwoPageSpread">
+              {renderSpreadHalf(leftPageCards, 1, 0)}
+              {renderSpreadHalf(rightPageCards, 2, PAGE_TWO_CARDS_PER_PAGE)}
             </div>
-          ) : null}
-
-          <section className="pageTwoDeckGridWrap">
-            {visibleCards.length ? (
-              <div className="pageTwoDeckGrid">
-                {visibleCards.map(renderCardTile)}
+          </main>
+        ) : (
+          <main className="pageTwoDeckMain" onContextMenu={openBlankContextMenu}>
+            {activeTab === 'soulSea' ? (
+              <div className="pageTwoSubBar">
+                <div className="pageTwoFilterPills" role="group" aria-label="魂海分类筛选">
+                  {SOUL_SEA_FILTERS.map((filter) => {
+                    const count = filter.id === 'all'
+                      ? soulSeaCards.length
+                      : soulSeaCards.filter((card) => card.category === filter.id).length;
+                    return (
+                      <button
+                        key={filter.id}
+                        type="button"
+                        className={soulSeaFilter === filter.id ? 'active' : ''}
+                        onClick={() => setSoulSeaFilter(filter.id)}
+                      >
+                        {filter.label} ({count})
+                      </button>
+                    );
+                  })}
+                </div>
+                <span className="pageTwoVaultDesc">魂海存放功法、神通、感悟、秘法、本源感悟（右键空白处添加）</span>
               </div>
             ) : (
-              <div className="pageTwoEmptyState">
-                {activeTab === 'soulSea'
-                  ? '魂海暂无存入卡片。右键配置卡组中的功法、神通、感悟、秘法或本源感悟可存入魂海，超出配置上限的卡片也会自动收纳于此。'
-                  : activeTab === 'storageBag'
-                    ? '储物袋暂无存入灵宝。右键配置卡组中的灵宝可存入储物袋，超出 2 张上限的灵宝会自动收纳于此。'
-                    : '暂无已配置卡片。'}
+              <div className="pageTwoSubBar">
+                <span className="pageTwoVaultDesc">储物袋存放未出战的灵宝卡（右键空白处添加灵宝）</span>
               </div>
             )}
-          </section>
-        </main>
-      ) : (
-        <main className="pageTwoPreviewStage" aria-label="竖版9卡打印预览">
-          <div className="pageTwoPreviewNotice">
-            当前共 <strong>{activeCards.length}</strong> 张已配置卡片，打印 / 导出 PDF 时将自动按竖版 A4（9 张/页）输出
-            <strong> {printPages.length} </strong>页，空位自动向上补齐。
-          </div>
-          <div className="pageTwoPreviewSheets">
-            {printPages.map((pageCards, pageIndex) => (
-              <div key={pageIndex} className="pageTwoPreviewFrame">
-                <div className="pageTwoPreviewScaler">
-                  <PageTwoPrintSheet
-                    cards={pageCards}
-                    pageIndex={pageIndex}
-                    totalPages={printPages.length}
-                    characterName={texts?.name || ''}
-                    renderText={renderText}
-                    renderCornerMark={renderCornerMark}
-                  />
+
+            <section className="pageTwoDeckGridWrap" onContextMenu={openBlankContextMenu}>
+              {(activeTab === 'soulSea' ? filteredSoulSeaCards : storageBagCards).length ? (
+                <div className="pageTwoDeckGrid">
+                  {(activeTab === 'soulSea' ? filteredSoulSeaCards : storageBagCards).map(renderVaultCardTile)}
                 </div>
-              </div>
-            ))}
-          </div>
-        </main>
-      )}
+              ) : (
+                <div className="pageTwoEmptyState" onContextMenu={openBlankContextMenu}>
+                  {activeTab === 'soulSea'
+                    ? '魂海暂无存入卡片。右键空白处可添加卡片，右键配置卡组中的功法、神通、感悟、秘法或本源感悟可存入魂海。'
+                    : '储物袋暂无存入灵宝。右键空白处可添加灵宝，右键配置卡组中的灵宝可存入储物袋。'}
+                </div>
+              )}
+            </section>
+          </main>
+        )}
+      </div>
 
       {contextMenu ? (
         <div
@@ -553,36 +555,75 @@ export default function PageTwoDeck({
           role="menu"
           style={{ left: `${contextMenu.x}px`, top: `${contextMenu.y}px` }}
         >
-          <button
-            type="button"
-            role="menuitem"
-            onClick={() => {
-              const target = contextMenu.card;
-              setContextMenu(null);
-              handleTileClick(target);
-            }}
-          >
-            <Eye size={14} />
-            <span>查看详情</span>
-          </button>
-          {getCardActions(contextMenu.card).map((action) => {
-            const Icon = action.icon;
-            return (
+          {contextMenu.type === 'card' ? (
+            <>
               <button
-                key={action.label}
                 type="button"
                 role="menuitem"
-                className={action.destructive ? 'destructive' : ''}
                 onClick={() => {
+                  const target = contextMenu.card;
                   setContextMenu(null);
-                  action.onSelect();
+                  handleTileClick(target);
                 }}
               >
-                {Icon ? <Icon size={14} /> : null}
-                <span>{action.label}</span>
+                <Eye size={14} />
+                <span>查看详情</span>
               </button>
-            );
-          })}
+              {getCardActions(contextMenu.card).map((action) => {
+                const Icon = action.icon;
+                return (
+                  <button
+                    key={action.label}
+                    type="button"
+                    role="menuitem"
+                    className={action.destructive ? 'destructive' : ''}
+                    onClick={() => {
+                      setContextMenu(null);
+                      action.onSelect();
+                    }}
+                  >
+                    {Icon ? <Icon size={14} /> : null}
+                    <span>{action.label}</span>
+                  </button>
+                );
+              })}
+            </>
+          ) : (
+            <>
+              <div className="deckContextMenuHeader">选择类型并添加卡片</div>
+              {blankMenuCategories.map((item) => (
+                <button
+                  key={item.id}
+                  type="button"
+                  role="menuitem"
+                  onClick={() => {
+                    setContextMenu(null);
+                    onAdd(item.id);
+                  }}
+                >
+                  <Plus size={14} />
+                  <span>添加{item.label}</span>
+                  <small>存{item.vault}</small>
+                </button>
+              ))}
+              {contextMenu.tab === 'deck' ? (
+                <>
+                  <div className="deckContextMenuDivider" />
+                  <button
+                    type="button"
+                    role="menuitem"
+                    onClick={() => {
+                      setContextMenu(null);
+                      setGoldenCoreModalOpen(true);
+                    }}
+                  >
+                    <Sparkles size={14} />
+                    <span>{goldenCoreEffectText ? '编辑金丹道源效果' : '填写金丹道源效果'}</span>
+                  </button>
+                </>
+              ) : null}
+            </>
+          )}
         </div>
       ) : null}
 
@@ -602,7 +643,7 @@ export default function PageTwoDeck({
           >
             <header className="libraryHeader">
               <div>
-                <span className={`deckDetailBadge tone-${detailCard.tone}`}>{detailCard.badge}</span>
+                <span className="deckDetailBadge">{detailCard.badge}</span>
                 <h2 id="deck-detail-title">{detailCard.name}</h2>
               </div>
               <button
@@ -677,7 +718,7 @@ export default function PageTwoDeck({
           >
             <header className="libraryHeader">
               <div>
-                <span className="deckDetailBadge tone-goldenCoreEffect">金丹道源效果</span>
+                <span className="deckDetailBadge">金丹道源效果</span>
                 <h2 id="golden-core-effect-title">编辑金丹道源效果卡</h2>
               </div>
               <button

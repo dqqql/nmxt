@@ -1,250 +1,382 @@
-/* ===== Page Two: Daggerheart-style Deck & Vault UI + Portrait 9-Card Print Layout ===== */
+/* ===== Page Two: Native Monochrome Sheet Two-Page 9-Card Spread + Vaults + Portrait Print ===== */
 
 .sheetPageTwoDeck {
-  display: flex;
-  flex-direction: column;
-  padding: 20px 28px 22px;
-  gap: 14px;
-  overflow: hidden;
-  background: var(--paper, #fbf9f4);
-}
-
-.pageTwoDeckHeader {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 16px;
-  padding-bottom: 12px;
-  border-bottom: 2px solid var(--line, #2a241f);
-  flex-shrink: 0;
-}
-
-.pageTwoDeckBrand {
-  display: flex;
-  align-items: center;
-  gap: 14px;
-}
-
-.pageTwoDeckLogo {
-  height: 44px;
-  width: auto;
-  object-fit: contain;
-}
-
-.pageTwoDeckBrand h1 {
-  margin: 0;
-  font-family: var(--font-old-song);
-  font-size: 24px;
-  line-height: 1.2;
-  color: var(--ink, #1e1915);
-  letter-spacing: 0.04em;
-}
-
-.pageTwoDeckSubtitle {
-  margin: 3px 0 0;
-  font-size: 13px;
-  color: #5c534a;
-}
-
-.pageTwoDeckTopActions {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-}
-
-.pageTwoViewSwitch {
-  display: inline-flex;
-  padding: 3px;
-  border: 1.5px solid var(--line, #2a241f);
-  border-radius: 999px;
-  background: #f1ece2;
-  gap: 2px;
-}
-
-.pageTwoViewSwitch button {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  padding: 7px 14px;
-  border: 0;
-  border-radius: 999px;
-  background: transparent;
-  color: #4b433b;
-  font-size: 13.5px;
-  font-weight: 700;
-  cursor: pointer;
-  transition: background-color 0.16s ease, color 0.16s ease;
-}
-
-.pageTwoViewSwitch button.active {
-  background: #231f1b;
-  color: #fff;
-}
-
-.pageTwoAddWrap {
-  position: relative;
-}
-
-.pageTwoAddBtn {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  padding: 9px 16px;
-  border: 1.5px solid #231f1b;
-  border-radius: 8px;
+  display: grid;
+  grid-template-rows: 58px minmax(0, 1fr);
+  padding: 16px 20px 18px;
+  gap: 8px;
   background: #fff;
-  color: #1e1915;
-  font-size: 14px;
-  font-weight: 700;
-  cursor: pointer;
-  transition: background-color 0.16s ease, transform 0.12s ease;
+  color: var(--ink, #211d1d);
+  overflow: hidden;
 }
 
-.pageTwoAddBtn:hover {
-  background: #f4efe4;
+.sheetPageTwoDeck > .pdfSheetHeader {
+  min-height: 58px;
 }
 
-.pageTwoAddMenu {
-  position: absolute;
-  top: calc(100% + 6px);
-  right: 0;
-  z-index: 40;
-  width: 210px;
-  padding: 6px;
-  border: 1.5px solid #2a241f;
-  border-radius: 10px;
-  background: #fffdf9;
-  box-shadow: 0 12px 28px rgba(24, 18, 12, 0.16);
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-}
-
-.pageTwoAddMenu button {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  padding: 8px 10px;
-  border: 0;
-  border-radius: 6px;
-  background: transparent;
-  color: #1f1b18;
-  font-size: 13.5px;
-  font-weight: 600;
-  cursor: pointer;
-  text-align: left;
-}
-
-.pageTwoAddMenu button small {
-  font-size: 11.5px;
-  font-weight: 500;
-  color: #7c7165;
-}
-
-.pageTwoAddMenu button:hover {
-  background: #f2ece0;
-}
-
-/* Main Deck Panel */
-.pageTwoDeckMain {
-  display: flex;
-  flex-direction: column;
-  flex: 1 1 auto;
+.pageTwoDeckBody {
+  display: grid;
+  grid-template-rows: 34px minmax(0, 1fr);
+  gap: 8px;
   min-height: 0;
-  gap: 12px;
-  border: 1.5px solid #d7cfc2;
-  border-radius: 12px;
-  background: #f7f3eb;
-  padding: 14px 18px 18px;
 }
 
-.pageTwoDeckTabBar {
+/* Monochrome Toolbar */
+.pageTwoToolbar {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 16px;
-  border-bottom: 1.5px solid #ddd5c7;
-  padding-bottom: 0;
-  flex-shrink: 0;
+  gap: 12px;
+  border: 2px solid var(--pdf-line, #eeeeee);
+  background: var(--soft-2, #f7f7f7);
+  padding: 0 10px 0 0;
+  min-height: 0;
 }
 
 .pageTwoDeckTabs {
   display: flex;
-  align-items: flex-end;
-  gap: 8px;
-}
-
-.pageTwoDeckTab {
-  position: relative;
-  padding: 10px 18px 11px;
-  border: 0;
-  border-bottom: 3px solid transparent;
-  background: transparent;
-  color: #635a50;
-  font-family: var(--font-old-song);
-  font-size: 16px;
-  font-weight: 700;
-  cursor: pointer;
-  transition: color 0.15s ease, border-color 0.15s ease;
-}
-
-.pageTwoDeckTab:hover {
-  color: #1f1a16;
-}
-
-.pageTwoDeckTab.active {
-  color: #1d4e89;
-  border-bottom-color: #1d4e89;
-}
-
-.pageTwoDeckHint {
-  font-size: 13px;
-  color: #7a6f62;
-  padding-bottom: 8px;
-}
-
-.pageTwoQuotaStrip,
-.pageTwoSubBar {
-  display: flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 8px;
+  align-items: stretch;
+  height: 100%;
   flex-shrink: 0;
 }
 
-.pageTwoSubBar {
-  justify-content: space-between;
+.pageTwoDeckTab {
+  padding: 0 16px;
+  border: 0;
+  border-right: 2px solid var(--pdf-line, #eeeeee);
+  background: var(--pdf-soft, #e9e9e9);
+  color: #3a3637;
+  font-family: var(--font-old-song);
+  font-size: 14px;
+  font-weight: 800;
+  cursor: pointer;
+  transition: background-color 120ms ease, color 120ms ease;
+}
+
+.pageTwoDeckTab:hover {
+  background: #dedcdc;
+  color: #181818;
+}
+
+.pageTwoDeckTab.active {
+  background: var(--pdf-dark, #231f20);
+  color: #fff;
+}
+
+.pageTwoQuotaStrip {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+  font-size: 12px;
+  font-weight: 700;
+  color: #4f4b49;
 }
 
 .quotaChip {
-  display: inline-flex;
-  align-items: center;
-  padding: 4px 10px;
-  border-radius: 999px;
-  font-size: 12.5px;
-  font-weight: 700;
-  border: 1px solid rgba(35, 31, 27, 0.14);
-  background: #fff;
-  color: #3a332d;
+  white-space: nowrap;
 }
 
-.quotaActionBtn {
+.pageTwoDeckHint {
   margin-left: auto;
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
-  padding: 5px 12px;
-  border: 1px solid #9e7426;
-  border-radius: 999px;
-  background: #fdf6e6;
-  color: #7a5410;
-  font-size: 12.5px;
-  font-weight: 700;
-  cursor: pointer;
+  font-size: 12px;
+  color: #777270;
+  white-space: nowrap;
 }
 
-.quotaActionBtn:hover {
-  background: #f9eccb;
+/* ===== Two-Page 9-Card Spread (Left 9 Cards | Right 9 Cards) ===== */
+.pageTwoSpreadMain {
+  display: flex;
+  min-height: 0;
+}
+
+.pageTwoTwoPageSpread {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 18px;
+  width: 100%;
+  min-height: 0;
+}
+
+.pageTwoSpreadPage {
+  display: grid;
+  grid-template-rows: 30px minmax(0, 1fr);
+  border: 2px solid #d4d1ce;
+  background: #fff;
+  min-height: 0;
+  overflow: hidden;
+}
+
+.pageTwoSpreadPageHead {
+  display: flex !important;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 12px;
+  border-bottom: 2px solid #d4d1ce;
+  background: var(--pdf-soft, #e9e9e9);
+  font-family: var(--font-old-song);
+  font-size: 14px;
+  font-weight: 900;
+  color: #181818;
+}
+
+.pageTwoSpreadPageHead small {
+  font-size: 12.5px;
+  font-weight: 700;
+  color: #5c5856;
+}
+
+.pageTwoSpreadGrid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-rows: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+  padding: 8px;
+  background: #fff;
+  min-height: 0;
+}
+
+/* Shared Vertical Card (Monochrome Ink & Paper Sheet Style) */
+.pageTwoPrintCard {
+  position: relative;
+  display: grid;
+  grid-template-rows: 26px minmax(0, 1fr);
+  border: 2px solid #d4d1ce;
+  background: #fff;
+  min-width: 0;
+  min-height: 0;
+  overflow: hidden;
+  box-sizing: border-box;
+}
+
+.pageTwoPrintCard.is-interactive {
+  cursor: pointer;
+  transition: border-color 140ms ease, box-shadow 140ms ease;
+}
+
+.pageTwoPrintCard.is-interactive:hover {
+  border-color: #231f20;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.08);
+}
+
+.pageTwoPrintCard.is-interactive:focus-visible {
+  outline: 2px solid #231f20;
+  outline-offset: -2px;
+}
+
+.pageTwoPrintCardEmpty {
+  border: 0;
+  background: transparent;
+}
+
+.pageTwoPrintCardSlotEmpty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  border: 2px dashed #dedbd8;
+  background: #fafafa;
+  color: #9e9a97;
+  font-family: var(--font-old-song);
+  font-size: 13px;
+  font-weight: 700;
+  cursor: context-menu;
+}
+
+.pageTwoPrintCardSlotEmpty small {
+  font-family: var(--font-serif);
+  font-size: 11px;
+  font-weight: 400;
+  color: #b0aca8;
+}
+
+.pageTwoPrintCardSlotEmpty:hover {
+  border-color: #989390;
+  background: #f4f3f2;
+  color: #555;
+}
+
+.pageTwoPrintCardHeader {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  padding: 0 6px 0 9px;
+  background: var(--pdf-soft, #e9e9e9);
+  border-bottom: 1.5px solid #d4d1ce;
+  min-height: 0;
+}
+
+.pageTwoPrintBadge {
+  font-family: var(--font-old-song);
+  font-size: 12px;
+  font-weight: 900;
+  color: #231f20;
+  letter-spacing: 0.04em;
+  line-height: 1;
+}
+
+.pageTwoPrintCardHeaderRight {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+}
+
+.pageTwoPrintCardHeaderRight .gridCornerMark {
+  position: static;
+  margin: 0;
+}
+
+.pageTwoPrintCardBody {
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr);
+  padding: 6px 9px 7px;
+  gap: 4px;
+  min-height: 0;
+  overflow: hidden;
+}
+
+.pageTwoPrintCardTitle {
+  margin: 0;
+  padding-bottom: 4px;
+  border-bottom: 1px solid #e6e4e1;
+  font-family: var(--font-old-song);
+  font-size: 14.5px;
+  font-weight: 900;
+  line-height: 1.25;
+  color: #181818;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px;
+}
+
+.pageTwoPrintCardTitle > span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.pageTwoPrintCardTextWrap {
+  min-height: 0;
+  overflow: hidden;
+  display: flex;
+}
+
+.pageTwoPrintCardText {
+  width: 100%;
+  font-family: var(--font-jiangcheng-kai);
+  font-size: 12px;
+  line-height: 1.52;
+  color: #211d1d;
+  white-space: pre-wrap;
+}
+
+/* Attack Card Two-Section Monochrome Layout */
+.pageTwoPrintAttackBody {
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr);
+  gap: 5px;
+  padding: 6px 8px 7px;
+  min-height: 0;
+  overflow: hidden;
+}
+
+.pageTwoPrintAttackBox {
+  padding: 5px 7px;
+  border: 1.5px solid #dcd9d6;
+  background: var(--soft-2, #f7f7f7);
+}
+
+.pageTwoPrintAttackBox .pageTwoPrintCardTitle {
+  font-size: 13px;
+  padding-bottom: 2px;
+  margin-bottom: 3px;
+}
+
+.pageTwoPrintAttackBase {
+  margin: 0;
+  font-family: var(--font-jiangcheng-kai);
+  font-size: 11px;
+  line-height: 1.38;
+  color: #211d1d;
+}
+
+.pageTwoPrintAttackBuffBox {
+  display: flex;
+  flex-direction: column;
+  padding: 5px 7px;
+  border: 1.5px solid #dcd9d6;
+  background: #fff;
+  min-height: 0;
+  overflow: hidden;
+}
+
+.pageTwoPrintAttackBuffTitle {
+  font-family: var(--font-old-song);
+  font-size: 11.5px;
+  font-weight: 900;
+  color: #231f20;
+  padding-bottom: 3px;
+  margin-bottom: 4px;
+  border-bottom: 1px solid #e6e4e1;
+  flex-shrink: 0;
+}
+
+.pageTwoPrintAttackBuffList {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow: hidden;
+}
+
+.pageTwoPrintAttackBuffItem {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-height: 0;
+}
+
+.pageTwoPrintAttackBuffItem strong {
+  font-family: var(--font-old-song);
+  font-size: 10.5px;
+  color: #4f4b49;
+}
+
+.pageTwoPrintBuffText {
+  font-family: var(--font-jiangcheng-kai);
+  font-size: 11px;
+  line-height: 1.35;
+  color: #211d1d;
+}
+
+.pageTwoPrintAttackEmpty {
+  margin: 0;
+  font-size: 11px;
+  color: #888;
+}
+
+/* Vault Panels (魂海 / 储物袋) */
+.pageTwoDeckMain {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  border: 2px solid #d4d1ce;
+  background: #fff;
+}
+
+.pageTwoSubBar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 6px 12px;
+  border-bottom: 2px solid #d4d1ce;
+  background: var(--soft-2, #f7f7f7);
+  flex-shrink: 0;
 }
 
 .pageTwoFilterPills {
@@ -255,97 +387,94 @@
 }
 
 .pageTwoFilterPills button {
-  padding: 5px 12px;
-  border: 1px solid #cfc6b8;
-  border-radius: 999px;
+  padding: 3px 10px;
+  border: 1.5px solid #c9c6c3;
   background: #fff;
-  color: #4f473f;
+  color: #3a3637;
+  font-family: var(--font-old-song);
   font-size: 12.5px;
   font-weight: 700;
   cursor: pointer;
 }
 
 .pageTwoFilterPills button.active {
-  border-color: #231f1b;
-  background: #231f1b;
+  border-color: #231f20;
+  background: #231f20;
   color: #fff;
 }
 
 .pageTwoVaultDesc {
-  font-size: 12.5px;
-  color: #6d6358;
+  font-size: 12px;
+  color: #6c6865;
 }
 
-/* Compact 4-column Daggerheart-like Deck Grid */
 .pageTwoDeckGridWrap {
   flex: 1 1 auto;
   min-height: 0;
   overflow-y: auto;
-  padding: 12px 4px 6px;
+  padding: 12px;
 }
 
 .pageTwoDeckGrid {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 18px 14px;
+  gap: 12px;
   align-content: start;
 }
 
 .deckCardTile {
-  position: relative;
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-  min-height: 136px;
-  padding: 18px 14px 10px;
-  border: 1.5px solid #cbc1b2;
-  border-radius: 10px;
-  background: #fffdf9;
+  display: grid;
+  grid-template-rows: 28px minmax(0, 1fr);
+  min-height: 146px;
+  border: 2px solid #d4d1ce;
+  background: #fff;
   cursor: pointer;
-  transition: transform 0.14s ease, box-shadow 0.14s ease, border-color 0.14s ease;
-  box-shadow: 0 2px 6px rgba(32, 24, 16, 0.05);
+  transition: border-color 140ms ease, box-shadow 140ms ease;
 }
 
 .deckCardTile:hover {
-  transform: translateY(-2px);
-  border-color: #2c2620;
-  box-shadow: 0 8px 18px rgba(32, 24, 16, 0.1);
+  border-color: #231f20;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.08);
 }
 
-.deckCardTile:focus-visible {
-  outline: 2px solid #1d4e89;
-  outline-offset: 2px;
+.deckCardTileHeader {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 6px 0 10px;
+  background: var(--pdf-soft, #e9e9e9);
+  border-bottom: 1.5px solid #d4d1ce;
 }
 
 .deckCardBadge {
-  position: absolute;
-  top: -11px;
-  left: 50%;
-  transform: translateX(-50%);
-  padding: 2px 12px;
-  border-radius: 999px;
-  font-size: 11.5px;
-  font-weight: 800;
-  letter-spacing: 0.04em;
-  white-space: nowrap;
-  border: 1px solid rgba(0, 0, 0, 0.12);
-  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.08);
+  font-family: var(--font-old-song);
+  font-size: 12px;
+  font-weight: 900;
+  color: #231f20;
 }
 
-.deckCardTileHead {
+.deckCardTileBody {
   display: flex;
-  align-items: flex-start;
-  justify-content: space-between;
+  flex-direction: column;
   gap: 6px;
+  padding: 8px 10px 10px;
 }
 
 .deckCardTitle {
   margin: 0;
+  padding-bottom: 4px;
+  border-bottom: 1px solid #e6e4e1;
   font-family: var(--font-old-song);
-  font-size: 17px;
-  font-weight: 800;
-  line-height: 1.3;
-  color: #1c1814;
+  font-size: 15.5px;
+  font-weight: 900;
+  color: #181818;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+}
+
+.deckCardTitle > span {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -356,178 +485,120 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 24px;
-  height: 24px;
+  width: 20px;
+  height: 20px;
   border: 0;
-  border-radius: 6px;
   background: transparent;
-  color: #6f655b;
+  color: #555;
   cursor: pointer;
 }
 
 .deckCardMoreBtn:hover {
-  background: #ede6da;
-  color: #1e1915;
+  background: #d8d5d2;
+  color: #181818;
 }
 
 .deckCardPreview {
   margin: 0;
   flex: 1 1 auto;
   font-family: var(--font-jiangcheng-kai);
-  font-size: 13.5px;
-  line-height: 1.5;
-  color: #4a423a;
+  font-size: 13px;
+  line-height: 1.55;
+  color: #333;
   display: -webkit-box;
-  -webkit-line-clamp: 3;
+  -webkit-line-clamp: 4;
   -webkit-box-orient: vertical;
   overflow: hidden;
 }
 
-.deckCardMeta {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  padding-top: 6px;
-  border-top: 1px dashed #e2d9cb;
-  font-size: 11.5px;
-  color: #7c7266;
-}
-
 .deckCardTag {
-  padding: 1px 6px;
-  border-radius: 4px;
-  background: #f0e8da;
-  color: #5b4d3c;
+  font-style: normal;
+  padding: 1px 5px;
+  border: 1px solid #cfccca;
+  background: #f5f5f5;
+  color: #555;
+  font-size: 10.5px;
   font-weight: 700;
-}
-
-/* Category Color Tones */
-.tone-attack {
-  --tone-bg: #e7f0f2;
-  --tone-fg: #1d4e56;
-  --tone-border: #8ab4bc;
-}
-
-.tone-daoMethod {
-  --tone-bg: #fae9e6;
-  --tone-fg: #8c2f23;
-  --tone-border: #d4968c;
-}
-
-.tone-spell {
-  --tone-bg: #e8eef9;
-  --tone-fg: #21457d;
-  --tone-border: #93add8;
-}
-
-.tone-insight {
-  --tone-bg: #e7f3eb;
-  --tone-fg: #225c3c;
-  --tone-border: #8ec1a2;
-}
-
-.tone-art {
-  --tone-bg: #f3eaf8;
-  --tone-fg: #5e2c7d;
-  --tone-border: #bfa0d6;
-}
-
-.tone-originInsight {
-  --tone-bg: #fbf2e0;
-  --tone-fg: #855610;
-  --tone-border: #d9b879;
-}
-
-.tone-treasure {
-  --tone-bg: #f8f0d8;
-  --tone-fg: #735412;
-  --tone-border: #cfb263;
-}
-
-.tone-sourceEffect,
-.tone-goldenCoreEffect,
-.tone-daoEffect {
-  --tone-bg: #ece8e0;
-  --tone-fg: #3b3228;
-  --tone-border: #afa391;
-}
-
-.tone-goldenCoreEffect {
-  --tone-bg: #faefd5;
-  --tone-fg: #7a4f0a;
-  --tone-border: #d4aa55;
-}
-
-.deckCardBadge,
-.pageTwoPrintBadge,
-.deckDetailBadge {
-  background: var(--tone-bg, #eee8dd);
-  color: var(--tone-fg, #2a241f);
-  border-color: var(--tone-border, #c8bfb1);
-}
-
-.deckCardTile {
-  border-top: 3px solid var(--tone-border, #cbc1b2);
+  flex-shrink: 0;
 }
 
 .pageTwoEmptyState {
   display: flex;
   align-items: center;
   justify-content: center;
-  min-height: 220px;
+  min-height: 240px;
   padding: 28px;
-  border: 1.5px dashed #cfc5b6;
-  border-radius: 10px;
-  background: #fcfaf5;
-  color: #776d61;
-  font-size: 14.5px;
+  border: 2px dashed #dedbd8;
+  background: #fafafa;
+  color: #777;
+  font-size: 14px;
   text-align: center;
   line-height: 1.7;
 }
 
-/* Floating Context Menu */
+/* Monochrome Floating Context Menu */
 .deckContextMenu {
   position: fixed;
   z-index: 1200;
-  min-width: 180px;
-  padding: 6px;
-  border: 1.5px solid #2a241f;
-  border-radius: 10px;
-  background: #fffdf9;
-  box-shadow: 0 14px 32px rgba(20, 14, 8, 0.22);
+  min-width: 196px;
+  padding: 4px;
+  border: 2px solid #231f20;
+  background: #fff;
+  box-shadow: 0 10px 24px rgba(0, 0, 0, 0.18);
   display: flex;
   flex-direction: column;
   gap: 2px;
+}
+
+.deckContextMenuHeader {
+  padding: 6px 10px 5px;
+  border-bottom: 1px solid #e6e4e1;
+  font-family: var(--font-old-song);
+  font-size: 12px;
+  font-weight: 800;
+  color: #6c6865;
+}
+
+.deckContextMenuDivider {
+  height: 1px;
+  margin: 3px 4px;
+  background: #e6e4e1;
 }
 
 .deckContextMenu button {
   display: flex;
   align-items: center;
   gap: 8px;
-  padding: 8px 10px;
+  padding: 7px 10px;
   border: 0;
-  border-radius: 6px;
   background: transparent;
-  color: #1f1b17;
-  font-size: 13.5px;
-  font-weight: 600;
+  color: #211d1d;
+  font-size: 13px;
+  font-weight: 700;
   cursor: pointer;
   text-align: left;
 }
 
+.deckContextMenu button small {
+  margin-left: auto;
+  font-size: 11px;
+  font-weight: 400;
+  color: #888;
+}
+
 .deckContextMenu button:hover {
-  background: #f1eae0;
+  background: #efefef;
 }
 
 .deckContextMenu button.destructive {
-  color: #a62820;
+  color: #9e2a24;
 }
 
 .deckContextMenu button.destructive:hover {
-  background: #fbeae8;
+  background: #f8ebeb;
 }
 
-/* Detail & Golden Core Modal */
+/* Detail & Golden Core Modal (Matches existing libraryModal) */
 .deckDetailModal {
   max-width: 560px;
   width: min(92vw, 560px);
@@ -535,10 +606,12 @@
 
 .deckDetailBadge {
   display: inline-block;
-  padding: 2px 10px;
+  padding: 2px 8px;
   margin-bottom: 6px;
-  border-radius: 999px;
-  border: 1px solid var(--tone-border, #c8bfb1);
+  border: 1px solid #c9c6c3;
+  background: #efefef;
+  color: #231f20;
+  font-family: var(--font-old-song);
   font-size: 12px;
   font-weight: 800;
 }
@@ -555,7 +628,7 @@
   font-family: var(--font-jiangcheng-kai);
   font-size: 16px;
   line-height: 1.85;
-  color: #241f1b;
+  color: #211d1d;
   white-space: pre-wrap;
 }
 
@@ -569,7 +642,7 @@
   margin: 0 0 6px;
   font-family: var(--font-old-song);
   font-size: 15px;
-  color: #2a241f;
+  color: #181818;
 }
 
 .deckDetailSection p {
@@ -577,28 +650,31 @@
   font-family: var(--font-jiangcheng-kai);
   font-size: 15.5px;
   line-height: 1.75;
-  color: #2a241f;
+  color: #211d1d;
 }
 
 .deckDetailMuted {
   margin: 0;
   font-size: 13.5px;
   line-height: 1.6;
-  color: #6e6459;
+  color: #6c6865;
 }
 
 .deckGoldenCoreInput {
   width: 100%;
   min-height: 130px;
   padding: 12px;
-  border: 1.5px solid #bfb4a3;
-  border-radius: 8px;
+  border: 2px solid #d4d1ce;
   background: #fff;
   font-family: var(--font-jiangcheng-kai);
   font-size: 15px;
   line-height: 1.7;
-  color: #1e1a16;
+  color: #211d1d;
   resize: vertical;
+}
+
+.deckGoldenCoreInput:focus {
+  border-color: #231f20;
 }
 
 .deckDetailActions {
@@ -607,7 +683,7 @@
   justify-content: flex-end;
   gap: 10px;
   padding: 14px 22px 18px;
-  border-top: 1px solid #e4dccf;
+  border-top: 1px solid #e6e4e1;
 }
 
 .deckDetailActions button {
@@ -615,78 +691,30 @@
   align-items: center;
   gap: 6px;
   padding: 8px 16px;
-  border: 1.5px solid #2b251f;
-  border-radius: 8px;
+  border: 2px solid #231f20;
   background: #fff;
-  color: #1f1b17;
+  color: #231f20;
   font-size: 14px;
   font-weight: 700;
   cursor: pointer;
 }
 
 .deckDetailActions button:hover {
-  background: #f3ede2;
+  background: #efefef;
 }
 
 .deckDetailActions button.primary {
-  background: #231f1b;
+  background: #231f20;
   color: #fff;
 }
 
 .deckDetailActions button.destructive {
-  border-color: #a62820;
-  color: #a62820;
+  border-color: #9e2a24;
+  color: #9e2a24;
 }
 
 .deckDetailActions button.destructive:hover {
-  background: #fbeae8;
-}
-
-/* ===== On-screen Portrait Preview Mode ===== */
-.pageTwoPreviewStage {
-  flex: 1 1 auto;
-  min-height: 0;
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-  overflow: auto;
-  padding: 6px 4px;
-}
-
-.pageTwoPreviewNotice {
-  padding: 8px 14px;
-  border: 1px solid #d5ccbc;
-  border-radius: 8px;
-  background: #f6f1e7;
-  color: #4c433a;
-  font-size: 13.5px;
-  flex-shrink: 0;
-}
-
-.pageTwoPreviewSheets {
-  display: flex;
-  align-items: flex-start;
-  justify-content: center;
-  gap: 28px;
-  flex-wrap: wrap;
-}
-
-.pageTwoPreviewFrame {
-  width: 560px;
-  height: 792px;
-  border: 1.5px solid #c9bfb0;
-  border-radius: 8px;
-  overflow: hidden;
-  background: #fff;
-  box-shadow: 0 8px 24px rgba(24, 18, 12, 0.12);
-  flex-shrink: 0;
-}
-
-.pageTwoPreviewScaler {
-  width: 1245px;
-  height: 1760px;
-  transform: scale(0.4498);
-  transform-origin: top left;
+  background: #f8ebeb;
 }
 
 /* ===== Portrait 9-Card Print Sheet (1245px × 1760px = A4 Portrait) ===== */
@@ -694,227 +722,74 @@
   width: 1245px !important;
   height: 1760px !important;
   min-height: 1760px !important;
-  padding: 28px 32px 32px;
+  padding: 24px 28px 28px;
   display: grid;
-  grid-template-rows: 62px minmax(0, 1fr);
-  gap: 18px;
+  grid-template-rows: 64px minmax(0, 1fr);
+  gap: 16px;
   background: #fff;
   box-sizing: border-box;
   overflow: hidden;
 }
 
-.pageTwoPrintHeader {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  border-bottom: 2px solid #221d19;
-  padding-bottom: 10px;
-}
-
-.pageTwoPrintHeaderLeft {
+.pageTwoPrintHeaderRight {
   display: flex;
   align-items: center;
   gap: 14px;
 }
 
-.pageTwoPrintLogo {
-  height: 44px;
-  width: auto;
-  object-fit: contain;
-}
-
-.pageTwoPrintHeader h1 {
-  margin: 0;
-  font-family: var(--font-old-song);
-  font-size: 26px;
-  font-weight: 800;
-  color: #191613;
-}
-
 .pageTwoPrintCharName {
-  padding: 3px 12px;
-  border-radius: 999px;
-  background: #f2ece0;
+  padding: 4px 12px;
+  border: 1px solid rgba(255, 255, 255, 0.35);
   font-family: var(--font-old-song);
   font-size: 16px;
   font-weight: 700;
-  color: #3a322a;
-}
-
-.pageTwoPrintPageNum {
-  font-family: var(--font-old-song);
-  font-size: 16px;
-  font-weight: 700;
-  color: #5b5248;
+  color: #fff;
 }
 
 .pageTwoPrintGrid {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
   grid-template-rows: repeat(3, minmax(0, 1fr));
-  gap: 18px;
+  gap: 16px;
   min-height: 0;
 }
 
-.pageTwoPrintCard {
-  position: relative;
-  display: flex;
-  flex-direction: column;
-  padding: 16px 18px 18px;
-  border: 2px solid #241f1b;
-  border-top: 6px solid var(--tone-border, #241f1b);
-  border-radius: 12px;
-  background: #fffdfa;
-  min-height: 0;
-  overflow: hidden;
-  box-sizing: border-box;
+.sheetPageTwoPrint .pageTwoPrintCard {
+  grid-template-rows: 34px minmax(0, 1fr);
+  border: 2px solid #231f20;
 }
 
-.pageTwoPrintCardEmpty {
-  border: 0;
-  background: transparent;
-}
-
-.pageTwoPrintCardHeader {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-  margin-bottom: 10px;
-  flex-shrink: 0;
-}
-
-.pageTwoPrintBadge {
-  display: inline-flex;
-  align-items: center;
-  padding: 3px 12px;
-  border-radius: 999px;
-  border: 1.5px solid var(--tone-border, #241f1b);
-  font-family: var(--font-old-song);
+.sheetPageTwoPrint .pageTwoPrintBadge {
   font-size: 14px;
-  font-weight: 800;
-  letter-spacing: 0.04em;
 }
 
-.pageTwoPrintCardBody {
-  display: flex;
-  flex-direction: column;
-  flex: 1 1 auto;
-  min-height: 0;
-  gap: 10px;
+.sheetPageTwoPrint .pageTwoPrintCardBody {
+  padding: 12px 14px 14px;
+  gap: 8px;
 }
 
-.pageTwoPrintCardTitle {
-  margin: 0;
-  padding-bottom: 8px;
-  border-bottom: 1.5px solid #d9d0c1;
-  font-family: var(--font-old-song);
-  font-size: 22px;
-  font-weight: 800;
-  line-height: 1.28;
-  color: #181410;
-  flex-shrink: 0;
-}
-
-.pageTwoPrintCardTextWrap {
-  flex: 1 1 auto;
-  min-height: 0;
-  overflow: hidden;
-  display: flex;
-}
-
-.pageTwoPrintCardText {
-  width: 100%;
-  font-family: var(--font-jiangcheng-kai);
-  font-size: 16px;
-  line-height: 1.72;
-  color: #201c18;
-  white-space: pre-wrap;
-}
-
-/* Attack Card Special Two-Section Layout */
-.pageTwoPrintAttackBody {
-  display: grid;
-  grid-template-rows: auto minmax(0, 1fr);
-  gap: 12px;
-  flex: 1 1 auto;
-  min-height: 0;
-}
-
-.pageTwoPrintAttackBox {
-  padding: 10px 12px;
-  border: 1.5px solid #c9c0b0;
-  border-radius: 8px;
-  background: #f6f3ec;
-}
-
-.pageTwoPrintAttackBox .pageTwoPrintCardTitle {
-  font-size: 19px;
-  padding-bottom: 5px;
-  margin-bottom: 6px;
-}
-
-.pageTwoPrintAttackBase {
-  margin: 0;
-  font-family: var(--font-jiangcheng-kai);
-  font-size: 15px;
-  line-height: 1.55;
-  color: #201c18;
-}
-
-.pageTwoPrintAttackBuffBox {
-  display: flex;
-  flex-direction: column;
-  padding: 10px 12px;
-  border: 1.5px solid #c9c0b0;
-  border-radius: 8px;
-  background: #fff;
-  min-height: 0;
-  overflow: hidden;
-}
-
-.pageTwoPrintAttackBuffTitle {
-  font-family: var(--font-old-song);
-  font-size: 15px;
-  font-weight: 800;
-  color: #241f1b;
+.sheetPageTwoPrint .pageTwoPrintCardTitle {
+  font-size: 20px;
   padding-bottom: 6px;
-  margin-bottom: 8px;
-  border-bottom: 1px dashed #d6ccbc;
-  flex-shrink: 0;
 }
 
-.pageTwoPrintAttackBuffList {
-  display: flex;
-  flex-direction: column;
+.sheetPageTwoPrint .pageTwoPrintCardText {
+  font-size: 15.5px;
+  line-height: 1.72;
+}
+
+.sheetPageTwoPrint .pageTwoPrintAttackBody {
+  padding: 12px 14px 14px;
   gap: 10px;
-  flex: 1 1 auto;
-  min-height: 0;
-  overflow: hidden;
 }
 
-.pageTwoPrintAttackBuffItem {
-  display: flex;
-  flex-direction: column;
-  gap: 3px;
-  min-height: 0;
+.sheetPageTwoPrint .pageTwoPrintAttackBox,
+.sheetPageTwoPrint .pageTwoPrintAttackBuffBox {
+  padding: 10px 12px;
 }
 
-.pageTwoPrintAttackBuffItem strong {
-  font-family: var(--font-old-song);
-  font-size: 13.5px;
-  color: #5b4c3b;
-}
-
-.pageTwoPrintBuffText {
-  font-family: var(--font-jiangcheng-kai);
+.sheetPageTwoPrint .pageTwoPrintAttackBase,
+.sheetPageTwoPrint .pageTwoPrintBuffText {
   font-size: 14.5px;
   line-height: 1.55;
-  color: #221e1a;
-}
-
-.pageTwoPrintAttackEmpty {
-  margin: 0;
-  font-size: 14px;
-  color: #847a6e;
 }

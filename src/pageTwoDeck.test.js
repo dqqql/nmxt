@@ -110,14 +110,21 @@ describe('page two deck and vertical 9-card layout', () => {
     ]);
   });
 
-  it('provides Daggerheart-style deck tabs, vaults, and portrait 9-card print CSS', () => {
+  it('uses native sheet styling, two 9-card spreads, and blank-area right-click add menu without top-right buttons', () => {
+    expect(deckComponentSource).toContain('className="pdfSheetHeader"');
     expect(deckComponentSource).toContain('配置卡组 (');
     expect(deckComponentSource).toContain('魂海 (');
     expect(deckComponentSource).toContain('储物袋 (');
-    expect(deckComponentSource).toContain('左键查看卡牌，右键打开卡牌操作');
-    expect(deckComponentSource).toContain('竖版打印预览');
+    expect(deckComponentSource).toContain('openBlankContextMenu');
+    expect(deckComponentSource).toContain('选择类型并添加卡片');
     expect(deckComponentSource).toContain('编辑金丹道源效果');
+    expect(deckComponentSource).toContain('pageTwoTwoPageSpread');
+    expect(deckComponentSource).toContain('pageTwoSpreadGrid');
+    expect(deckComponentSource).not.toContain('竖版打印预览');
+    expect(deckComponentSource).not.toContain('pageTwoDeckTopActions');
+    expect(deckComponentSource).not.toContain('pageTwoAddBtn');
 
+    expect(deckCssSource).toContain('grid-template-columns: repeat(2, minmax(0, 1fr))');
     expect(deckCssSource).toContain('grid-template-columns: repeat(3, minmax(0, 1fr))');
     expect(deckCssSource).toContain('grid-template-rows: repeat(3, minmax(0, 1fr))');
     expect(deckCssSource).toContain('width: 1245px !important');
