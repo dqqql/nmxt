@@ -502,6 +502,31 @@ function ResourceMark({ id, shape, ariaLabel }) {
   );
 }
 
+function DefenseMark({ round, index }) {
+  const { markStates, setMarkStates } = useSheet();
+  const id = `p1-defense-round-${round}:${index}`;
+  const initialState = index === 0 ? 'solid' : 'ghost';
+  const state = markStates[id] || createMarkState(initialState);
+  const isReal = !state.ghost;
+
+  return (
+    <button
+      type="button"
+      className={`defenseMark${isReal ? ' real' : ' virtual'}${state.filled ? ' used' : ''}`}
+      onClick={() => setMarkStates((store) => updateKeyedMarkState(store, id, initialState, toggleMarkFilled))}
+      onContextMenu={(event) => {
+        event.preventDefault();
+        setMarkStates((store) => updateKeyedMarkState(store, id, initialState, toggleMarkGhost));
+      }}
+      aria-label={`第${round}轮拆招第${index + 1}格，${isReal ? '实' : '虚'}，${state.filled ? '已用' : '未用'}`}
+      aria-pressed={state.filled}
+      title="点击记录已用；右键切换实格与虚格"
+    >
+      {isReal ? '实' : '虚'}
+    </button>
+  );
+}
+
 function ResourceIcon({ shape, filled }) {
   const fill = filled ? '#202020' : '#fff';
   const stroke = '#202020';
@@ -1408,7 +1433,7 @@ function ResourceStrip() {
                 <span className="printOnly resourceCountPrint">{displayValue}/{maxCount}{unit}</span>
               </div>
               <div className="resourceTokenRow">
-                <span className="resourceTokenLabel">{tokenStep}{unit}：</span>
+                <span className="resourceTokenLabel">1○ = {tokenStep}{unit}</span>
                 <div className="resourceMarks" style={{ '--resource-columns': tokenCount }}>
                   {resourceMarks(tokenCount, shape || 'circle', `p1-resource-${id}`)}
                 </div>
@@ -1424,17 +1449,16 @@ function ResourceStrip() {
 function ConflictContent() {
   return (
     <div className="conflictContent">
-      <h2>冲突开始时</h2>
-      <AutoFitText as="p" fitOptions={{ minRatio: 0.72, minPx: 11 }}>
-        冲突场景中你的回合　1 轻巧动作
-      </AutoFitText>
-      <AutoFitText as="p" fitOptions={{ minRatio: 0.72, minPx: 11 }}>
-        战斗动作　2 轻巧 / 1 全力动作
-      </AutoFitText>
-      <AutoFitText as="p" fitOptions={{ minRatio: 0.72, minPx: 11 }}>
-        轮次开始时恢复　拆招次数
-        {marks(1, '', { groupId: 'conflict-recovery' })}
-      </AutoFitText>
+      <p className="conflictActionNote">冲突场景中你的回合：1轻巧动作<br />战斗时：2轻巧动作/1全力动作</p>
+      <p className="conflictDefenseNote">拆招次数记录表，更多轮次可自行记录</p>
+      <div className="defenseRounds" aria-label="拆招次数记录表">
+        {[1, 2, 3].map((round) => (
+          <div className="defenseRound" key={round}>
+            <span>第{['一', '二', '三'][round - 1]}轮</span>
+            {[0, 1, 2].map((index) => <DefenseMark key={index} round={round} index={index} />)}
+          </div>
+        ))}
+      </div>
     </div>
   );
 }
@@ -1597,7 +1621,7 @@ function PageOne() {
                 className="trainingCounterBox"
               />
               <CounterBox
-                title="福缘点"
+                title="福缘点补充上限"
                 filled={fateState.fortuneLimit}
                 ghost={0}
                 locked
@@ -1628,12 +1652,18 @@ function PageOne() {
               <section className="panel statsPanel">
                 <StatRow
                   label="正常血量"
-                  filled={6}
+                  filled={5}
                   ghost={NORMAL_HEALTH_GHOST_COUNT}
                   capacityBonus={sourceCapacityBonus('正常血量')}
                   capacityHint="可右键切换虚实格以调整上限"
                 />
-                <StatRow label="险境血量" filled={6} ghost={DANGER_HEALTH_GHOST_COUNT} capacityBonus={sourceCapacityBonus('险境血量')} />
+                <StatRow
+                  label="险境血量"
+                  filled={5}
+                  ghost={DANGER_HEALTH_GHOST_COUNT}
+                  capacityBonus={sourceCapacityBonus('险境血量')}
+                  note="先扣除正常血量格，再扣除险境血量格"
+                />
                 <StatRow label="灵气" filled={8} ghost={7} capacityBonus={sourceCapacityBonus('灵气')} />
                 <StatRow label="储物格" filled={6} ghost={STORAGE_GHOST_COUNT} capacityBonus={sourceCapacityBonus('储物格')} />
                 <StatRow
@@ -1648,7 +1678,7 @@ function PageOne() {
                   label="调息"
                   filled={1}
                   ghost={0}
-                  note={'【全力动作】恢复一半的灵气格（向下取整）\n并【回气】所有资源'}
+                  note={'【轻巧动作】恢复等同于上限四分之一的灵气格，并【回气】2个【气尽】资源'}
                 />
               </section>
               <section className="panel thresholdPanel" aria-label="伤害阈值">

@@ -44,7 +44,7 @@ describe('combat layout CSS', () => {
     expect(ruleBody('.thresholdPanel .damageThreshold')).toContain('grid-template-columns: 104px minmax(0, 1fr)');
     expect(ruleBody('.pageOneStatusRow .statRow.hasNote')).toContain('grid-template-columns: 76px max-content minmax(0, 1fr)');
     expect(ruleBody('.pageOneStatusRow .statNote')).toContain('white-space: nowrap');
-    expect(ruleBody('.quickReferencePanel .conflictContent p')).toContain('white-space: nowrap');
+    expect(ruleBody('.quickReferencePanel .conflictContent p')).toContain('white-space: normal');
     expect(statRowSource).not.toContain('stacked');
     expect(statRowSource).toContain('separator="，"');
   });
@@ -95,7 +95,7 @@ describe('combat layout CSS', () => {
       mainSource.indexOf('function SpellTable'),
     );
 
-    expect(pageOneSource.indexOf('title="历练点补充"')).toBeLessThan(pageOneSource.indexOf('title="福缘点"'));
+    expect(pageOneSource.indexOf('title="历练点补充"')).toBeLessThan(pageOneSource.indexOf('title="福缘点补充上限"'));
     expect(pageOneSource).toContain('className="trainingCounterBox"');
     expect(pageOneSource).toContain('className="fortuneCounterBox"');
     expect(ruleBody('.middlePane')).toContain('grid-template-rows: minmax(0, 1fr) 76px 106px');

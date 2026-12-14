@@ -41,7 +41,7 @@ describe('front page layout redesign', () => {
     const resourceStrip = functionBody('ResourceStrip');
     expect(resourceStrip).toContain('className="resourceGrid"');
     expect(resourceStrip).toContain('resourceCountInput');
-    expect(resourceStrip).toContain('{tokenStep}{unit}：');
+    expect(resourceStrip).toContain('1○ = {tokenStep}{unit}');
     expect(resourceStrip).toContain("resourceMarks(tokenCount, shape || 'circle', `p1-resource-${id}`)");
     expect(ruleBody('.resourceGrid')).toContain('grid-template-columns: repeat(3, minmax(0, 1fr))');
     expect(ruleBody('.resourceGrid')).toContain('grid-template-rows: repeat(2, minmax(0, 1fr))');
@@ -83,8 +83,10 @@ describe('front page layout redesign', () => {
     expect(mainSource).toContain('const DANGER_HEALTH_GHOST_COUNT = 6;');
     expect(mainSource).toContain('const STORAGE_GHOST_COUNT = 6;');
     expect(statusRow).toContain('label="正常血量"');
+    expect(statusRow).toContain('filled={5}');
     expect(statusRow).toContain('ghost={NORMAL_HEALTH_GHOST_COUNT}');
     expect(statusRow).toContain('label="险境血量"');
+    expect(statusRow).toContain('note="先扣除正常血量格，再扣除险境血量格"');
     expect(statusRow).toContain('ghost={DANGER_HEALTH_GHOST_COUNT}');
     expect(statusRow).toContain('label="灵气" filled={8} ghost={7}');
     expect(statusRow).toContain('label="储物格" filled={6} ghost={STORAGE_GHOST_COUNT}');
