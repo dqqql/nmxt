@@ -1,4 +1,5 @@
 import React, { useState, useContext, createContext, useCallback, useEffect, useLayoutEffect, useMemo, useRef } from 'react';
+import { createPortal } from 'react-dom';
 import { createRoot } from 'react-dom/client';
 import { ChevronRight, CircleAlert, Minus, Plus, Shuffle, Star, Trash2, Upload, X } from 'lucide-react';
 import {
@@ -255,6 +256,10 @@ const CARD_SAVE_SLOTS_KEY = 'nmxt.card.saveSlots.v1';
 const CARD_ACTIVE_SAVE_SLOT_KEY = 'nmxt.card.activeSaveSlot.v1';
 const EXTRA_PAGES_ENABLED_KEY = 'nmxt.ui.extraPagesEnabled.v1';
 const MAX_TALENT_SLOTS = 2;
+const FEATURED_TALENT_CARDS = [
+  { name: '凶兽封印', label: '天阶天谴', image: '/talent-cards/beast-seal.png' },
+  { name: '先天蕴灵', label: '人阶天赋', image: '/talent-cards/innate-spirit.png' },
+];
 const NORMAL_HEALTH_GHOST_COUNT = 6;
 const DANGER_HEALTH_GHOST_COUNT = 6;
 const STORAGE_GHOST_COUNT = 6;
@@ -505,25 +510,22 @@ function ResourceMark({ id, shape, ariaLabel }) {
 function DefenseMark({ round, index }) {
   const { markStates, setMarkStates } = useSheet();
   const id = `p1-defense-round-${round}:${index}`;
-  const initialState = index === 0 ? 'solid' : 'ghost';
-  const state = markStates[id] || createMarkState(initialState);
-  const isReal = !state.ghost;
+  const isGhost = index > 0;
+  const filled = Boolean(markStates[id]?.filled);
 
   return (
     <button
       type="button"
-      className={`defenseMark${isReal ? ' real' : ' virtual'}${state.filled ? ' used' : ''}`}
-      onClick={() => setMarkStates((store) => updateKeyedMarkState(store, id, initialState, toggleMarkFilled))}
-      onContextMenu={(event) => {
-        event.preventDefault();
-        setMarkStates((store) => updateKeyedMarkState(store, id, initialState, toggleMarkGhost));
-      }}
-      aria-label={`第${round}轮拆招第${index + 1}格，${isReal ? '实' : '虚'}，${state.filled ? '已用' : '未用'}`}
-      aria-pressed={state.filled}
-      title="点击记录已用；右键切换实格与虚格"
-    >
-      {isReal ? '实' : '虚'}
-    </button>
+      className={`defenseMark mark${isGhost ? ' ghost' : ''}${filled ? ' filled' : ''}`}
+      onClick={() => setMarkStates((store) => ({
+        ...store,
+        [id]: { filled: !Boolean(store[id]?.filled), ghost: isGhost },
+      }))}
+      onContextMenu={(event) => event.preventDefault()}
+      aria-label={`第${round}轮拆招第${index + 1}格，${isGhost ? '虚格' : '实格'}`}
+      aria-pressed={filled}
+      title="点击填黑或清除"
+    />
   );
 }
 
@@ -1131,69 +1133,59 @@ function FateRibbon() {
 
 function TalentBoard() {
   const { drawnTalents, openTalentEditor, deleteTalentEntry } = useSheet();
+  const [expandedCard, setExpandedCard] = useState(null);
+
+  useEffect(() => {
+    if (!expandedCard) return undefined;
+    const closeOnEscape = (event) => {
+      if (event.key === 'Escape') setExpandedCard(null);
+    };
+    document.addEventListener('keydown', closeOnEscape);
+    return () => document.removeEventListener('keydown', closeOnEscape);
+  }, [expandedCard]);
 
   return (
     <section className="panel talentBoard">
       <div className="panelTitle panelTitleCentered">天赋 / 天谴</div>
-      {Array.from({ length: MAX_TALENT_SLOTS }, (_, index) => index).map((index) => {
+      {FEATURED_TALENT_CARDS.map((card, index) => {
         const entry = drawnTalents[index];
-        if (!entry) {
-          return (
-            <button
-              key={index}
-              type="button"
-              className="talentBox talentBoxButton empty"
-              onClick={() => openTalentEditor(index)}
-              aria-label="添加天赋或天谴"
-              title="点击添加天赋或天谴"
-            >
-              <span className="talentEmptyRune" aria-hidden="true">命</span>
-              <div className="talentMeta"><span>名称</span><div className="lineFill" /></div>
-              <div className="talentMeta"><span>品阶</span><div className="lineFill" /></div>
-              <div className="talentEffect">
-                <span>效果</span>
-                <div className="effectFill">
-                  <span className="talentEmptyHint">✦ 点击添加天赋 / 天谴</span>
-                </div>
-              </div>
-            </button>
-          );
-        }
-        const meta = tierMeta[entry.tier] || tierMeta['凡'];
-        const kindLabel = entry.kind === 'talent' ? '天赋' : '天谴';
         return (
-          <article
-            key={index}
-            className={`talentBox filled interactiveCardSurface tier-${meta.tone} kind-${entry.kind}`}
-          >
-            <div className="talentMeta">
-              <span>名称</span>
-              <div className="lineFill text">{entry.name}</div>
-            </div>
-            <div className="talentMeta">
-              <span>品阶</span>
-              <div className="lineFill text">
-                <span className={`tierBadge tier-${meta.tone}`}>
-                  <span>{kindLabel}</span>
-                  <span>{meta.label}</span>
-                </span>
-              </div>
-            </div>
-            <div className="talentEffect">
-              <span>效果</span>
-              <AutoFitText className="effectFill text">{entry.effect}</AutoFitText>
-            </div>
-            <CardActionMenu
-              cardName={`${meta.label}${kindLabel}「${entry.name}」`}
-              actions={[{
-                label: '删除',
-                destructive: true,
-                onSelect: () => deleteTalentEntry(index),
-              }]}
-            />
+          <article key={card.name} className="talentBox talentArtworkCard filled">
+            <button
+              type="button"
+              className="talentArtworkPreview"
+              onClick={() => setExpandedCard(card)}
+              aria-label={`放大查看${card.label}《${card.name}》`}
+            >
+              <img src={card.image} alt={`${card.label}《${card.name}》卡面`} />
+            </button>
+            <button
+              type="button"
+              className="talentArtworkEdit printControl"
+              onClick={() => openTalentEditor(index)}
+              aria-label={`填写第${index + 1}个天赋天谴位置`}
+              title="填写此位置的天赋 / 天谴"
+            ><Plus size={16} aria-hidden="true" /></button>
+            {entry ? (
+              <button
+                type="button"
+                className="talentArtworkDelete printControl"
+                onClick={() => deleteTalentEntry(index)}
+                aria-label={`删除第${index + 1}个天赋天谴位置的记录`}
+                title="删除已填写记录"
+              ><Trash2 size={15} aria-hidden="true" /></button>
+            ) : null}
           </article>
         );
       })}
+      {expandedCard ? createPortal((
+        <div className="talentArtworkOverlay" role="presentation" onClick={() => setExpandedCard(null)}>
+          <div role="dialog" aria-modal="true" aria-label={`${expandedCard.name}完整卡面`} onClick={(event) => event.stopPropagation()}>
+            <button type="button" className="talentArtworkClose" onClick={() => setExpandedCard(null)} aria-label="关闭卡面" autoFocus>×</button>
+            <img src={expandedCard.image} alt={`${expandedCard.name}完整卡面`} />
+          </div>
+        </div>
+      ), document.body) : null}
     </section>
   );
 }
@@ -1450,7 +1442,7 @@ function ConflictContent() {
   return (
     <div className="conflictContent">
       <p className="conflictActionNote">冲突场景中你的回合：1轻巧动作<br />战斗时：2轻巧动作/1全力动作</p>
-      <p className="conflictDefenseNote">拆招次数记录表，更多轮次可自行记录</p>
+      <p className="conflictDefenseNote">拆招次数记录表<br />更多轮次可自行记录</p>
       <div className="defenseRounds" aria-label="拆招次数记录表">
         {[1, 2, 3].map((round) => (
           <div className="defenseRound" key={round}>

@@ -35,20 +35,21 @@ describe('fate selection UI', () => {
     expect(fateDrawDialog).toContain('getFatePlanSlots(plan, {');
   });
 
-  it('allows hand-written talent entries from an empty slot and deletes filled entries directly', () => {
+  it('keeps hand-written talent editing available beside the two fixed card previews', () => {
     const talentBoard = functionBody('TalentBoard');
     const talentEditor = functionBody('TalentEditorModal');
 
     expect(talentBoard).toContain('onClick={() => openTalentEditor(index)}');
-    expect(talentBoard).toContain("label: '删除'");
-    expect(talentBoard).toContain('onSelect: () => deleteTalentEntry(index)');
-    expect(talentBoard).toContain('点击添加天赋 / 天谴');
+    expect(talentBoard).toContain('onClick={() => deleteTalentEntry(index)}');
+    expect(talentBoard).toContain('FEATURED_TALENT_CARDS.map((card, index)');
+    expect(talentBoard).toContain('className="talentArtworkPreview"');
+    expect(talentBoard).toContain('createPortal(');
     expect(talentEditor).toContain('<span>类型</span>');
     expect(talentEditor).toContain('<span>品阶</span>');
     expect(talentEditor).toContain('<span>具体内容</span>');
     expect(talentEditor).toContain('addCustomTalent(talentEditorSlot, { kind, tier, name, effect })');
     expect(mainSource).toContain('drawnTalents: normalizeDrawnTalents(snapshot.drawnTalents)');
-    expect(cssSource).toContain('.talentBoxButton');
+    expect(cssSource).toContain('.talentArtworkPreview img');
   });
 
   it('uses the active card-pack talent pools for manual selection and random draws', () => {

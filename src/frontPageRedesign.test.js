@@ -98,8 +98,9 @@ describe('front page layout redesign', () => {
   it('caps talents and punishments to two slots in a single-row two-card board', () => {
     expect(mainSource).toContain('const MAX_TALENT_SLOTS = 2;');
     expect(functionBody('normalizeDrawnTalents')).toContain('entries.slice(0, MAX_TALENT_SLOTS)');
-    expect(functionBody('TalentBoard')).toContain('length: MAX_TALENT_SLOTS');
-    expect(mainSource).toContain('Array.from({ length: MAX_TALENT_SLOTS }, (_, index) => index)');
+    expect(mainSource).toContain("{ name: '凶兽封印', label: '天阶天谴', image: '/talent-cards/beast-seal.png' }");
+    expect(mainSource).toContain("{ name: '先天蕴灵', label: '人阶天赋', image: '/talent-cards/innate-spirit.png' }");
+    expect(functionBody('TalentBoard')).toContain('FEATURED_TALENT_CARDS.map((card, index)');
     expect(ruleBody('.rightPane > .talentBoard')).toContain('grid-template-rows: 34px minmax(0, 1fr)');
   });
 });
